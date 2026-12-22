@@ -11,6 +11,7 @@
     "predev": "node scripts/mock-api.mjs",
     "dev": "vite",
     "prebuild": "node scripts/mock-api.mjs",
+    "invoice:pdf": "node scripts/make-invoice.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

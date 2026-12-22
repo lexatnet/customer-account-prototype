@@ -21,18 +21,22 @@ function readMock(state: DemoStateKey): OrderResponse {
   return orderResponseSchema.parse(JSON.parse(raw));
 }
 
+function tenthItemState(response: OrderResponse): string {
+  return response.data.items.find((item) => item.id === 10)?.state ?? 'нет позиции';
+}
+
 describe('мок-ответы API v1', () => {
   it('все состояния демо имеют файл-ответ и проходят схему', () => {
     const states = DEMO_STATE_KEYS.map((state) => [state, readMock(state)] as const);
 
-    expect(states).toHaveLength(7);
+    expect(states).toHaveLength(8);
     for (const [state, response] of states) {
       expect(response.data.status.key).toBe(state);
       expect(response.data.number).toBe(ORDER_NUMBER);
     }
   });
 
-  it('суммы сходятся с данными задания: 9 из 10 позиций, 131 786 ₽', () => {
+  it('базовое состояние из брифа: 9 из 10 позиций и 131 786 ₽', () => {
     const { totals, items } = readMock(DEFAULT_DEMO_STATE).data;
     const lineSum = items
       .filter((item) => item.state === 'matched')
@@ -46,34 +50,22 @@ describe('мок-ответы API v1', () => {
     expect(lineSum).toBe(totals.matchedAmount.amount);
   });
 
-  it('неподобранная позиция приходит без предложения и без цены', () => {
-    const pending = readMock(DEFAULT_DEMO_STATE).data.items.find((item) => item.id === 10);
+  it('десятая позиция в каждом состоянии — своя', () => {
+    const matrix = DEMO_STATE_KEYS.map((state) => [state, tenthItemState(readMock(state))]);
 
-    expect(pending).toMatchObject({ state: 'sourcing' });
-    expect(pending).not.toHaveProperty('offer');
+    expect(matrix).toEqual([
+      ['received', 'sourcing'],
+      ['sourcing', 'sourcing'],
+      ['awaiting_approval', 'substitution'],
+      ['proposal_ready', 'excluded'],
+      ['proposal_ready_approved', 'matched'],
+      ['paid_preparing', 'excluded'],
+      ['shipped', 'excluded'],
+      ['cancelled', 'sourcing'],
+    ]);
   });
 
-  it('оплата и требование действия согласованы с состоянием', () => {
-    const paid = DEMO_STATE_KEYS.filter((state) => readMock(state).data.payment.status === 'paid');
-    const action = DEMO_STATE_KEYS.filter((state) => readMock(state).data.status.requiresAction);
-
-    expect(paid).toEqual(['paid_preparing', 'shipped']);
-    expect(action).toEqual(['proposal_ready', 'needs_clarification']);
-  });
-
-  it('у уточнения в причине — те позиции, которых ждёт покупатель', () => {
-    const reason = readMock('needs_clarification').data.status.reason;
-
-    expect(reason).toEqual({ code: 'item_clarification', itemIds: [10] });
-  });
-
-  it('сроки поставки приходят структурой, а не строкой', () => {
-    const first = readMock(DEFAULT_DEMO_STATE).data.items[0];
-
-    expect(first?.state === 'matched' ? first.offer.eta : null).toEqual({ minDays: 2, maxDays: 3 });
-  });
-
-  it('состав позиций и счёт согласованы с этапом', () => {
+  it('состав, сумма и счёт согласованы с этапом', () => {
     const matrix = DEMO_STATE_KEYS.map((state) => {
       const { data } = readMock(state);
 
@@ -81,37 +73,74 @@ describe('мок-ответы API v1', () => {
         state,
         data.totals.matchedCount,
         data.totals.matchedAmount.amount,
-        data.invoice !== null,
+        data.invoice?.number ?? null,
       ];
     });
 
-    // Подбор идёт по порядку: суммы — накопленные по первым N позициям данных задания.
+    // Подбор идёт по порядку: суммы — накопленные по первым N позициям задания.
     expect(matrix).toEqual([
-      ['received', 0, 0, false],
-      ['sourcing', 5, 6_061_400, false],
-      ['proposal_ready', 9, 13_178_600, true],
-      ['paid_preparing', 9, 13_178_600, true],
-      ['shipped', 9, 13_178_600, true],
-      ['needs_clarification', 9, 13_178_600, true],
-      ['cancelled', 3, 5_018_400, false],
+      ['received', 0, 0, null],
+      ['sourcing', 9, 13_178_600, null],
+      ['awaiting_approval', 9, 13_178_600, null],
+      ['proposal_ready', 9, 13_178_600, 'DEMO-853933'],
+      ['proposal_ready_approved', 10, 14_898_600, 'DEMO-853933-2'],
+      ['paid_preparing', 9, 13_178_600, 'DEMO-853933'],
+      ['shipped', 9, 13_178_600, 'DEMO-853933'],
+      ['cancelled', 3, 5_018_400, null],
     ]);
   });
 
-  it('в отгруженном заказе неподобранная позиция помечена как исключённая', () => {
-    const { items } = readMock('shipped').data;
-    const excluded = items.filter((item) => item.state === 'excluded');
+  it('на согласовании приходит замена с ценой и сроком, счёта ещё нет', () => {
+    const { data } = readMock('awaiting_approval');
+    const substitution = data.items.find((item) => item.state === 'substitution');
 
-    expect(excluded).toHaveLength(1);
-    expect(excluded[0]).toMatchObject({ id: 10, reason: { code: 'not_sourced' } });
-    expect(excluded[0]).not.toHaveProperty('offer');
+    expect(substitution).toMatchObject({
+      id: 10,
+      reason: { code: 'not_exact_match' },
+      offer: {
+        supplier: { sku: 'DEMO-010' },
+        unitPrice: { amount: 430_000, currency: 'RUB' },
+        lineTotal: { amount: 1_720_000, currency: 'RUB' },
+        eta: { minDays: 3, maxDays: 5 },
+      },
+    });
+    expect(data.status.reason).toEqual({ code: 'substitution_approval', itemIds: [10] });
+    expect(data.invoice).toBeNull();
   });
 
-  it('исключённая позиция бывает только там, где заказ уже отгружен', () => {
-    const states = DEMO_STATE_KEYS.filter((state) =>
-      readMock(state).data.items.some((item) => item.state === 'excluded'),
+  it('замена не входит в итог, пока её не согласовали', () => {
+    const awaiting = readMock('awaiting_approval').data;
+
+    expect(awaiting.totals.matchedCount).toBe(9);
+    expect(awaiting.totals.matchedAmount.amount).toBe(13_178_600);
+  });
+
+  it('оплата и требование действия согласованы с состоянием', () => {
+    const paid = DEMO_STATE_KEYS.filter((state) => readMock(state).data.payment.status === 'paid');
+    const action = DEMO_STATE_KEYS.filter((state) => readMock(state).data.status.requiresAction);
+
+    expect(paid).toEqual(['paid_preparing', 'shipped']);
+    expect(action).toEqual(['awaiting_approval', 'proposal_ready', 'proposal_ready_approved']);
+  });
+
+  it('позиция без предложения остаётся только там, где счёта нет', () => {
+    const withSourcing = DEMO_STATE_KEYS.filter((state) =>
+      readMock(state).data.items.some((item) => item.state === 'sourcing'),
     );
 
-    expect(states).toEqual(['shipped']);
+    // Счёт — документ с финальным составом: «ещё подбираем» и «счёт выставлен»
+    // одновременно означают, что покупатель платит за меняющийся заказ.
+    expect(withSourcing).toEqual(['received', 'sourcing', 'cancelled']);
+  });
+
+  it('в состояниях со счётом состав финальный: подобран или исключён', () => {
+    const invoiced = DEMO_STATE_KEYS.filter((state) => readMock(state).data.invoice !== null);
+
+    for (const state of invoiced) {
+      const states = readMock(state).data.items.map((item) => item.state);
+
+      expect(states.every((item) => item === 'matched' || item === 'excluded')).toBe(true);
+    }
   });
 
   it('на «Заявка получена» ни у одной позиции нет артикула и цены', () => {
@@ -120,5 +149,11 @@ describe('мок-ответы API v1', () => {
     expect(items).toHaveLength(10);
     expect(items.every((item) => item.state === 'sourcing')).toBe(true);
     expect(items.some((item) => 'offer' in item)).toBe(false);
+  });
+
+  it('сроки поставки приходят структурой, а не строкой', () => {
+    const first = readMock(DEFAULT_DEMO_STATE).data.items[0];
+
+    expect(first?.state === 'matched' ? first.offer.eta : null).toEqual({ minDays: 2, maxDays: 3 });
   });
 });

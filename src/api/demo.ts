@@ -7,10 +7,11 @@
 export const DEMO_STATE_KEYS = [
   'received',
   'sourcing',
+  'awaiting_approval',
   'proposal_ready',
+  'proposal_ready_approved',
   'paid_preparing',
   'shipped',
-  'needs_clarification',
   'cancelled',
 ] as const;
 

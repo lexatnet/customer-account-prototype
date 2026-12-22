@@ -11,175 +11,150 @@
  * позиции нет цены) — падение сборки, а не догадка: мок не должен врать тише,
  * чем настоящий бэкенд.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+import {
+  APPROVED_AMOUNT,
+  BASE_AMOUNT,
+  INVOICES,
+  ROOT,
+  SOURCE,
+  SUBSTITUTION_ITEM_ID,
+  buildItems,
+  money,
+  sumLines,
+} from './lib/order-data.mjs';
+
 const OUT_DIR = join(ROOT, 'public/api/v1/orders');
-const SOURCE = JSON.parse(readFileSync(join(ROOT, 'materials/order.json'), 'utf8'));
 
 /**
- * Состояния демо. `matched` — сколько позиций к этому моменту подобрано:
- * на «Заявка получена» подбор ещё не начинался, поэтому цен и артикулов быть
- * не может; к «Счёт готов» подобраны все девять из данных задания. Счёт
- * появляется только вместе с предложением.
+ * Состояния демо. `matched` — сколько первых позиций задания подобрано,
+ * `tenth` — что происходит с десятой позицией (её не удалось подобрать точно),
+ * `invoice` — какой счёт выставлен.
  */
 const STATES = [
-  { key: 'received', requiresAction: false, payment: 'unpaid', matched: 0, invoice: false },
-  { key: 'sourcing', requiresAction: false, payment: 'unpaid', matched: 5, invoice: false },
-  { key: 'proposal_ready', requiresAction: true, payment: 'unpaid', matched: 9, invoice: true },
-  { key: 'paid_preparing', requiresAction: false, payment: 'paid', matched: 9, invoice: true },
-  // К отгрузке десятая позиция так и не подобрана: она не вошла в заказ, а не
-  // «висит в подборе» — иначе «Заказ отгружен» рядом с «в подборе» читается
-  // как ошибка данных.
+  {
+    key: 'received',
+    matched: 0,
+    tenth: 'sourcing',
+    invoice: null,
+    payment: 'unpaid',
+    action: null,
+  },
+  // Снимок из брифа: девять позиций подобраны, одна ещё в подборе, итог по
+  // оценённым 131 786 ₽. Счёта нет — выставлять его пока не по чему.
+  {
+    key: 'sourcing',
+    matched: 9,
+    tenth: 'sourcing',
+    invoice: null,
+    payment: 'unpaid',
+    action: null,
+  },
+  // Точного совпадения по десятой позиции нет — предлагаем аналог и ждём решения.
+  {
+    key: 'awaiting_approval',
+    matched: 9,
+    tenth: 'substitution',
+    invoice: null,
+    payment: 'unpaid',
+    action: 'approve',
+  },
+  // Замену отклонили: позиция не вошла в заказ, счёт на девять позиций.
+  {
+    key: 'proposal_ready',
+    matched: 9,
+    tenth: 'excluded',
+    invoice: 'main',
+    payment: 'unpaid',
+    action: 'pay',
+  },
+  // Замена согласована: десять позиций, счёт перевыставлен на 148 986 ₽.
+  {
+    key: 'proposal_ready_approved',
+    matched: 9,
+    tenth: 'matched',
+    invoice: 'approved',
+    payment: 'unpaid',
+    action: 'pay',
+  },
+  {
+    key: 'paid_preparing',
+    matched: 9,
+    tenth: 'excluded',
+    invoice: 'main',
+    payment: 'paid',
+    action: null,
+  },
   {
     key: 'shipped',
-    requiresAction: false,
-    payment: 'paid',
     matched: 9,
-    invoice: true,
-    excluded: [10],
+    tenth: 'excluded',
+    invoice: 'main',
+    payment: 'paid',
+    action: null,
   },
   {
-    key: 'needs_clarification',
-    requiresAction: true,
+    key: 'cancelled',
+    matched: 3,
+    tenth: 'sourcing',
+    invoice: null,
     payment: 'unpaid',
-    matched: 9,
-    invoice: true,
+    action: null,
   },
-  { key: 'cancelled', requiresAction: false, payment: 'unpaid', matched: 3, invoice: false },
 ];
 
 /** Состояние по умолчанию отдаётся по «настоящему» адресу без суффикса. */
 const DEFAULT_STATE = 'proposal_ready';
 
-function money(amount) {
-  if (!Number.isInteger(amount) || amount < 0) {
-    throw new Error(`сумма должна быть целыми копейками, получено: ${amount}`);
+function statusReason(state, items) {
+  if (state.action === 'approve') {
+    const waiting = items.filter((item) => item.state === 'substitution').map((item) => item.id);
+
+    return { code: 'substitution_approval', itemIds: waiting };
   }
 
-  return { amount, currency: 'RUB' };
-}
-
-/** «2-3 рабочих дня после оплаты» → { minDays: 2, maxDays: 3 }. */
-function parseEta(text, itemId) {
-  const match = /^(\d+)\s*[-–—]\s*(\d+)\s+рабоч/.exec(String(text ?? ''));
-
-  if (match === null) {
-    throw new Error(`позиция ${itemId}: не разобрал срок поставки «${text}»`);
+  if (state.action === 'pay') {
+    return { code: 'payment_required', itemIds: [] };
   }
 
-  const [, min, max] = match;
-
-  return { minDays: Number(min), maxDays: Number(max) };
-}
-
-function toItem(item) {
-  const requested = {
-    name: item.clientName,
-    quantity: item.quantity,
-    unit: item.unit,
-  };
-
-  if (item.status !== 'matched') {
-    return { id: item.id, requested, state: 'sourcing' };
-  }
-
-  if (item.supplierName === null || item.supplierSku === null) {
-    throw new Error(`позиция ${item.id}: подобранной позиции нужен поставщик`);
-  }
-
-  return {
-    id: item.id,
-    requested,
-    state: 'matched',
-    offer: {
-      supplier: { name: item.supplierName, sku: item.supplierSku },
-      unitPrice: money(item.unitPriceKopecks),
-      lineTotal: money(item.lineTotalKopecks),
-      eta: parseEta(item.shippingEta, item.id),
-    },
-  };
-}
-
-const allItems = SOURCE.items.map(toItem);
-
-if (allItems.length !== SOURCE.totalCount) {
-  throw new Error(
-    `всего ${allItems.length} позиций, а в данных задания totalCount = ${SOURCE.totalCount}`,
-  );
-}
-
-/** К состоянию «Счёт готов» подобраны все позиции, которые есть в данных задания. */
-const fullyMatchedAmount = allItems
-  .filter((item) => item.state === 'matched')
-  .reduce((sum, item) => sum + item.offer.lineTotal.amount, 0);
-
-if (fullyMatchedAmount !== SOURCE.totalKopecks) {
-  throw new Error(
-    `сумма подобранных позиций ${fullyMatchedAmount} не сходится с totalKopecks ${SOURCE.totalKopecks}`,
-  );
-}
-
-/**
- * Состав ответа зависит от этапа: подбор идёт по порядку, поэтому «подобрано N»
- * — это первые N позиций. Обратное (все позиции подобранны на «Заявка получена»)
- * выглядит как ошибка данных: артикул и цена появляются только после подбора.
- */
-function itemsFor(state) {
-  if (state.matched > SOURCE.processedCount) {
-    throw new Error(
-      `состояние ${state.key}: подобранных ${state.matched} больше, чем в данных задания (${SOURCE.processedCount})`,
-    );
-  }
-
-  const matchedIds = new Set(
-    allItems
-      .filter((item) => item.state === 'matched')
-      .slice(0, state.matched)
-      .map((item) => item.id),
-  );
-
-  const excludedIds = new Set(state.excluded ?? []);
-
-  return allItems.map((item) => {
-    if (matchedIds.has(item.id)) {
-      return item;
-    }
-
-    if (excludedIds.has(item.id)) {
-      return {
-        id: item.id,
-        requested: item.requested,
-        state: 'excluded',
-        reason: { code: 'not_sourced' },
-      };
-    }
-
-    return { id: item.id, requested: item.requested, state: 'sourcing' };
-  });
+  return undefined;
 }
 
 function buildResponse(state) {
-  const items = itemsFor(state);
+  const items = buildItems(state);
   const matched = items.filter((item) => item.state === 'matched');
-  const sourcing = items.filter((item) => item.state === 'sourcing');
-  const excluded = items.filter((item) => item.state === 'excluded');
-  const matchedAmount = matched.reduce((sum, item) => sum + item.offer.lineTotal.amount, 0);
+  const matchedAmount = sumLines(matched);
+  const invoice = state.invoice === null ? null : INVOICES[state.invoice];
 
-  if (excluded.length > 0 && state.invoice !== true) {
-    throw new Error(
-      `состояние ${state.key}: исключённая позиция возможна только после предложения`,
-    );
+  // Счёт обязан сходиться со строками: это единственная проверка, которая
+  // ловит ошибку в генераторе раньше, чем её увидит покупатель.
+  if (invoice !== null) {
+    const expected = invoice.number === INVOICES.approved.number ? APPROVED_AMOUNT : BASE_AMOUNT;
+
+    if (matchedAmount !== expected) {
+      throw new Error(
+        `состояние ${state.key}: сумма строк ${matchedAmount} не сходится со счётом ${invoice.number} (${expected})`,
+      );
+    }
   }
 
-  const reason = state.requiresAction
-    ? {
-        code: state.key === 'needs_clarification' ? 'item_clarification' : 'payment_required',
-        itemIds: state.key === 'needs_clarification' ? sourcing.map((item) => item.id) : [],
-      }
-    : undefined;
+  if (state.action === 'approve' && !items.some((item) => item.state === 'substitution')) {
+    throw new Error(`состояние ${state.key}: согласование без предложенной замены`);
+  }
+
+  if (items.some((item) => item.state === 'substitution') && state.invoice !== null) {
+    throw new Error(`состояние ${state.key}: счёт не выставляется, пока замена не согласована`);
+  }
+
+  // Счёт — документ с финальным составом: «ещё подбираем» и «выставлен счёт»
+  // одновременно означают, что покупатель заплатит за заказ, который ещё меняется.
+  if (state.invoice !== null && items.some((item) => item.state === 'sourcing')) {
+    throw new Error(`состояние ${state.key}: счёт выставлен, а часть позиций ещё в подборе`);
+  }
+
+  const reason = statusReason(state, items);
 
   return {
     data: {
@@ -187,7 +162,7 @@ function buildResponse(state) {
       number: SOURCE.number,
       status: {
         key: state.key,
-        requiresAction: state.requiresAction,
+        requiresAction: state.action !== null,
         ...(reason === undefined ? {} : { reason }),
       },
       payment: { status: state.payment },
@@ -197,13 +172,7 @@ function buildResponse(state) {
         matchedAmount: money(matchedAmount),
       },
       items,
-      invoice: state.invoice
-        ? {
-            number: SOURCE.invoice.number,
-            downloadUrl: `/invoice/${SOURCE.invoice.filename}`,
-            training: SOURCE.invoice.isTraining,
-          }
-        : null,
+      invoice,
       customer: {
         name: SOURCE.payer.name,
         inn: SOURCE.payer.inn,
@@ -219,6 +188,14 @@ function buildResponse(state) {
       notice: SOURCE.payer.note,
     },
   };
+}
+
+if (!STATES.some((state) => state.key === 'awaiting_approval')) {
+  throw new Error('потерялось состояние согласования');
+}
+
+if (SUBSTITUTION_ITEM_ID !== 10) {
+  throw new Error('аналог предлагается только по десятой позиции');
 }
 
 rmSync(OUT_DIR, { recursive: true, force: true });
@@ -237,3 +214,4 @@ console.log(`моки API v1: ${written.length} файлов в public/api/v1/or
 for (const file of written) {
   console.log(`  ${file}`);
 }
+console.log(`суммы: базовый счёт ${BASE_AMOUNT} коп., со заменой ${APPROVED_AMOUNT} коп.`);

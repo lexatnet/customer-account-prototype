@@ -1,0 +1,317 @@
+{
+  "data": {
+    "id": "ord_853933",
+    "number": "853933",
+    "status": {
+      "key": "proposal_ready_approved",
+      "requiresAction": true,
+      "reason": {
+        "code": "payment_required",
+        "itemIds": []
+      }
+    },
+    "payment": {
+      "status": "unpaid"
+    },
+    "totals": {
+      "matchedCount": 10,
+      "totalCount": 10,
+      "matchedAmount": {
+        "amount": 14898600,
+        "currency": "RUB"
+      }
+    },
+    "items": [
+      {
+        "id": 1,
+        "requested": {
+          "name": "Труба НПВХ для наружной канализации SN4 Ду110, 3 м",
+          "quantity": 8,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Труба ПВХ Sinikon DN110×3,2 SN4, 3000 мм",
+            "sku": "DEMO-001"
+          },
+          "unitPrice": {
+            "amount": 203800,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 1630400,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
+      },
+      {
+        "id": 2,
+        "requested": {
+          "name": "Труба НПВХ SN4 Ду110, 2 м",
+          "quantity": 32,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Труба ПВХ для наружной канализации DN110 SN4, 2000 мм",
+            "sku": "DEMO-002"
+          },
+          "unitPrice": {
+            "amount": 90500,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 2896000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
+      },
+      {
+        "id": 3,
+        "requested": {
+          "name": "Отвод DN110 45°",
+          "quantity": 12,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Отвод ПВХ для наружной канализации DN110, 45°",
+            "sku": "DEMO-003"
+          },
+          "unitPrice": {
+            "amount": 41000,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 492000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
+      },
+      {
+        "id": 4,
+        "requested": {
+          "name": "Отвод DN110 87°",
+          "quantity": 10,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Отвод ПВХ для наружной канализации DN110, 87°",
+            "sku": "DEMO-004"
+          },
+          "unitPrice": {
+            "amount": 45500,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 455000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
+      },
+      {
+        "id": 5,
+        "requested": {
+          "name": "Тройник DN110 45°",
+          "quantity": 6,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Тройник ПВХ для наружной канализации DN110, 45°",
+            "sku": "DEMO-005"
+          },
+          "unitPrice": {
+            "amount": 98000,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 588000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
+      },
+      {
+        "id": 6,
+        "requested": {
+          "name": "Муфта DN110",
+          "quantity": 14,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Муфта ПВХ соединительная для наружной канализации DN110",
+            "sku": "DEMO-006"
+          },
+          "unitPrice": {
+            "amount": 26500,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 371000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
+      },
+      {
+        "id": 7,
+        "requested": {
+          "name": "Заглушка DN110",
+          "quantity": 8,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Заглушка ПВХ для наружной канализации DN110",
+            "sku": "DEMO-007"
+          },
+          "unitPrice": {
+            "amount": 19000,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 152000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
+      },
+      {
+        "id": 8,
+        "requested": {
+          "name": "Труба DN160, 3 м",
+          "quantity": 10,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Труба ПВХ для наружной канализации DN160 SN4, 3000 мм",
+            "sku": "DEMO-008"
+          },
+          "unitPrice": {
+            "amount": 487000,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 4870000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 5,
+            "maxDays": 7
+          }
+        }
+      },
+      {
+        "id": 9,
+        "requested": {
+          "name": "Клапан обратный DN110",
+          "quantity": 2,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Клапан обратный канализационный DN110",
+            "sku": "DEMO-009"
+          },
+          "unitPrice": {
+            "amount": 862100,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 1724200,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 5,
+            "maxDays": 7
+          }
+        }
+      },
+      {
+        "id": 10,
+        "requested": {
+          "name": "Тройник DN160/110 45°",
+          "quantity": 4,
+          "unit": "шт."
+        },
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Тройник ПВХ для наружной канализации DN160/110, 45°",
+            "sku": "DEMO-010"
+          },
+          "unitPrice": {
+            "amount": 430000,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 1720000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 3,
+            "maxDays": 5
+          }
+        }
+      }
+    ],
+    "invoice": {
+      "number": "DEMO-853933-2",
+      "downloadUrl": "/invoice/invoice-demo-approved.pdf",
+      "training": true
+    },
+    "customer": {
+      "name": "ООО Учебный покупатель",
+      "inn": "0000000000",
+      "kpp": "000000000",
+      "address": "Учебный адрес, дом 0",
+      "email": "buyer@example.com"
+    },
+    "links": {
+      "self": "/api/v1/orders/853933"
+    }
+  },
+  "meta": {
+    "apiVersion": "1",
+    "demo": true,
+    "notice": "Вымышленные учебные реквизиты. Не для реальных платежей."
+  }
+}

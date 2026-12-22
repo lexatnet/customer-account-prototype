@@ -15,8 +15,15 @@ export function TotalsPanel({ totals }: TotalsPanelProps) {
       <div className="max-w-md space-y-1 text-sm leading-relaxed text-muted">
         {totals.hasPending ? (
           <p>
-            Итог может измениться: по {totals.pendingCount} позиции из {totals.totalCount} цена ещё
+            Итог может измениться: по {totals.sourcingCount} позиции из {totals.totalCount} цена ещё
             не определена. В счёт и в итог входят только подобранные позиции.
+          </p>
+        ) : totals.substitutionCount > 0 ? (
+          <p>Замена не входит в итог, пока вы её не согласуете.</p>
+        ) : totals.excludedCount > 0 ? (
+          <p>
+            Итог окончательный: в заказ вошли {totals.matchedCount} позиций, {totals.excludedCount}{' '}
+            не вошла и не учитывается.
           </p>
         ) : (
           <p>Все позиции подобраны, итог окончательный.</p>

@@ -10,10 +10,10 @@
       "status": "unpaid"
     },
     "totals": {
-      "matchedCount": 5,
+      "matchedCount": 9,
       "totalCount": 10,
       "matchedAmount": {
-        "amount": 6061400,
+        "amount": 13178600,
         "currency": "RUB"
       }
     },
@@ -160,7 +160,25 @@
           "quantity": 14,
           "unit": "шт."
         },
-        "state": "sourcing"
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Муфта ПВХ соединительная для наружной канализации DN110",
+            "sku": "DEMO-006"
+          },
+          "unitPrice": {
+            "amount": 26500,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 371000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
       },
       {
         "id": 7,
@@ -169,7 +187,25 @@
           "quantity": 8,
           "unit": "шт."
         },
-        "state": "sourcing"
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Заглушка ПВХ для наружной канализации DN110",
+            "sku": "DEMO-007"
+          },
+          "unitPrice": {
+            "amount": 19000,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 152000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 2,
+            "maxDays": 3
+          }
+        }
       },
       {
         "id": 8,
@@ -178,7 +214,25 @@
           "quantity": 10,
           "unit": "шт."
         },
-        "state": "sourcing"
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Труба ПВХ для наружной канализации DN160 SN4, 3000 мм",
+            "sku": "DEMO-008"
+          },
+          "unitPrice": {
+            "amount": 487000,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 4870000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 5,
+            "maxDays": 7
+          }
+        }
       },
       {
         "id": 9,
@@ -187,7 +241,25 @@
           "quantity": 2,
           "unit": "шт."
         },
-        "state": "sourcing"
+        "state": "matched",
+        "offer": {
+          "supplier": {
+            "name": "Клапан обратный канализационный DN110",
+            "sku": "DEMO-009"
+          },
+          "unitPrice": {
+            "amount": 862100,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 1724200,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 5,
+            "maxDays": 7
+          }
+        }
       },
       {
         "id": 10,

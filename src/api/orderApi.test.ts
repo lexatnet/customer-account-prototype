@@ -69,23 +69,30 @@ describe('клиент заявки', () => {
     });
   });
 
-  it('проходит весь путь на настоящем мок-файле из public/', async () => {
-    const raw = readFileSync(
-      join(process.cwd(), 'public/api/v1/orders/853933.shipped.json'),
-      'utf8',
-    );
-    const transport: Transport = {
-      getJson: async () => JSON.parse(raw) as unknown,
-    };
+  it('проходит весь путь на настоящих мок-файлах из public/', async () => {
+    const read = (file: string): Transport => ({
+      getJson: async () =>
+        JSON.parse(
+          readFileSync(join(process.cwd(), 'public/api/v1/orders', file), 'utf8'),
+        ) as unknown,
+    });
 
-    const response = await createOrderApi(transport).fetchOrder(
+    const shipped = await createOrderApi(read('853933.shipped.json')).fetchOrder(
       'api/v1/orders/853933.shipped.json',
     );
-    const excluded = response.data.items.filter((item) => item.state === 'excluded');
+    const awaiting = await createOrderApi(read('853933.awaiting_approval.json')).fetchOrder(
+      'api/v1/orders/853933.awaiting_approval.json',
+    );
 
-    expect(response.data.status.key).toBe('shipped');
-    expect(response.data.payment.status).toBe('paid');
-    expect(response.data.totals.matchedAmount.amount).toBe(13_178_600);
-    expect(excluded).toHaveLength(1);
+    // Отгруженный заказ идёт по ветке отказа: девять позиций, счёт на 131 786 ₽.
+    expect(shipped.data.status.key).toBe('shipped');
+    expect(shipped.data.payment.status).toBe('paid');
+    expect(shipped.data.totals.matchedAmount.amount).toBe(13_178_600);
+    expect(shipped.data.invoice?.number).toBe('DEMO-853933');
+
+    // Согласование: замена есть, в итог она ещё не входит, счёта нет.
+    expect(awaiting.data.totals.matchedAmount.amount).toBe(13_178_600);
+    expect(awaiting.data.invoice).toBeNull();
+    expect(awaiting.data.items.find((item) => item.id === 10)?.state).toBe('substitution');
   });
 });

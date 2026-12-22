@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+/**
+ * Генератор второго учебного счёта: замена согласована, в заказе десять позиций.
+ *
+ * Приложенный к заданию PDF — счёт на 9 позиций и 131 786 ₽; после согласования
+ * замены нужен документ на 10 позиций и 148 986 ₽, иначе сумма на экране
+ * разойдётся с тем, что скачивает покупатель.
+ *
+ * Рендерим HTML в PDF через chromium из Playwright. В CI этот скрипт не
+ * запускается: готовый файл лежит в репозитории, пересобрать — `pnpm invoice:pdf`.
+ */
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+
+import {
+  APPROVED_AMOUNT,
+  INVOICES,
+  ROOT,
+  SOURCE,
+  SUBSTITUTION_ITEM_ID,
+  buildItems,
+  formatRub,
+  sumLines,
+} from './lib/order-data.mjs';
+
+const require = createRequire(import.meta.url);
+const OUT_FILE = join(ROOT, 'public/invoice/invoice-demo-approved.pdf');
+
+function loadChromium() {
+  const store = join(ROOT, 'node_modules/.pnpm');
+  const dir = readdirSync(store).find((name) => name.startsWith('playwright-core@'));
+
+  if (!dir) {
+    throw new Error('playwright-core не найден: pnpm add -D @playwright/test');
+  }
+
+  return require(join(store, dir, 'node_modules/playwright-core')).chromium;
+}
+
+const items = buildItems({ matched: 9, tenth: 'matched' });
+const total = sumLines(items.filter((item) => item.state === 'matched'));
+
+if (total !== APPROVED_AMOUNT) {
+  throw new Error(`итог ${total} не сходится с ожидаемым ${APPROVED_AMOUNT}`);
+}
+
+const rows = items
+  .map((item, index) => {
+    if (item.state !== 'matched') {
+      throw new Error(`позиция ${item.id}: в счёте не может быть неподобранной позиции`);
+    }
+
+    const note = item.id === SUBSTITUTION_ITEM_ID ? ' (замена, согласована)' : '';
+
+    return `
+      <tr>
+        <td class="num">${index + 1}</td>
+        <td>
+          <div class="name">${item.offer.supplier.name}${note}</div>
+          <div class="sku">арт. ${item.offer.supplier.sku}</div>
+        </td>
+        <td class="num">${item.requested.quantity} ${item.requested.unit}</td>
+        <td class="num">${formatRub(item.offer.unitPrice.amount)}</td>
+        <td class="num strong">${formatRub(item.offer.lineTotal.amount)}</td>
+      </tr>`;
+  })
+  .join('');
+
+const html = `<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 32px 36px;
+        font: 12px/1.45 -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+        color: #1b2430;
+      }
+      .demo {
+        border: 1px dashed #9aa4b2;
+        border-radius: 6px;
+        padding: 8px 10px;
+        margin-bottom: 18px;
+        font-size: 11px;
+        color: #4b5563;
+        background: #f6f8fa;
+      }
+      h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.01em; }
+      .sub { color: #5f6977; margin: 0 0 16px; }
+      .parties { display: flex; gap: 32px; margin-bottom: 18px; }
+      .parties div { flex: 1; }
+      .label { color: #5f6977; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+      table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+      th {
+        text-align: left;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #5f6977;
+        border-bottom: 1px solid #d5dbe3;
+        padding: 6px 8px;
+      }
+      td { padding: 7px 8px; border-bottom: 1px solid #e7ebf0; vertical-align: top; }
+      .num { text-align: right; white-space: nowrap; }
+      .strong { font-weight: 600; }
+      .name { font-weight: 500; }
+      .sku { color: #5f6977; font-size: 10px; }
+      .total {
+        margin-top: 14px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 18px;
+        align-items: baseline;
+      }
+      .total .label { font-size: 11px; }
+      .total .sum { font-size: 18px; font-weight: 700; }
+      .foot { margin-top: 22px; font-size: 10px; color: #5f6977; border-top: 1px solid #e7ebf0; padding-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="demo">
+      УЧЕБНЫЙ СЧЁТ. Вымышленные реквизиты и суммы. Не для реальных платежей.
+    </div>
+
+    <h1>Счёт на оплату ${INVOICES.approved.number}</h1>
+    <p class="sub">Заявка №${SOURCE.number} · замена согласована, в заказе 10 позиций</p>
+
+    <div class="parties">
+      <div>
+        <div class="label">Поставщик</div>
+        <div>ООО «Учебная торговая компания»</div>
+        <div class="sku">ИНН 0000000000 · КПП 000000000</div>
+      </div>
+      <div>
+        <div class="label">Покупатель</div>
+        <div>${SOURCE.payer.name}</div>
+        <div class="sku">ИНН ${SOURCE.payer.inn} · КПП ${SOURCE.payer.kpp}</div>
+        <div class="sku">${SOURCE.payer.address}</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>№</th>
+          <th>Товар</th>
+          <th class="num">Кол-во</th>
+          <th class="num">Цена</th>
+          <th class="num">Сумма</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <div class="total">
+      <span class="label">Итого к оплате</span>
+      <span class="sum">${formatRub(total)} руб.</span>
+    </div>
+
+    <div class="foot">
+      Позиция 10 подобрана заменой: точного совпадения не было, замена согласована
+      покупателем. НДС отдельной строкой не выделяется. Учебный документ.
+    </div>
+  </body>
+</html>`;
+
+const chromium = loadChromium();
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.setContent(html, { waitUntil: 'load' });
+const pdf = await page.pdf({
+  format: 'A4',
+  printBackground: true,
+  margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' },
+});
+await browser.close();
+
+mkdirSync(dirname(OUT_FILE), { recursive: true });
+writeFileSync(OUT_FILE, pdf);
+
+console.log(`счёт ${INVOICES.approved.number}: ${OUT_FILE}`);
+console.log(`позиций: ${items.length}, итог: ${formatRub(total)} руб., размер: ${pdf.length} Б`);

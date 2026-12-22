@@ -61,6 +61,17 @@ export const orderItemSchema = z.discriminatedUnion('state', [
     state: z.literal('sourcing'),
   }),
   /**
+   * Точного совпадения нет, но есть замена — её нужно согласовать с покупателем.
+   * Предложение показываем полностью: согласовывать можно только то, что видно.
+   */
+  z.object({
+    id: z.int().positive(),
+    requested: requestedItemSchema,
+    state: z.literal('substitution'),
+    offer: offerSchema,
+    reason: z.object({ code: z.string().min(1) }).nullish(),
+  }),
+  /**
    * Позиция не вошла в заказ: подобрать не удалось или покупатель отказался.
    * Причина — машинным кодом, текст собирает клиент, как и у состояния заявки.
    */

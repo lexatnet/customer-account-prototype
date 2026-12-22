@@ -1,61 +1,58 @@
 import { useState } from 'react';
 
-// Временно: страница ещё собирается из данных задания напрямую.
-// Этапы 11-12 переведут её на клиент API и сгенерированные моки.
-import orderData from '../materials/order.json';
+import { DEMO_ORDER_NUMBER } from './api';
+import { DEFAULT_DEMO_STATE, demoOrderPath, isDemoStateKey, type DemoStateKey } from './api/demo';
+import { toOrder } from './api/mapper';
 import { ActionBanner } from './components/ActionBanner';
 import { CancelledNotice } from './components/CancelledNotice';
 import { DemoStateSwitcher } from './components/DemoStateSwitcher';
-import { InvoiceCard } from './components/InvoiceCard';
+import { ExcludedItems } from './components/ExcludedItems';
+import { InvoiceCard, invoiceFilename, invoiceHref } from './components/InvoiceCard';
 import { ItemCards } from './components/ItemCards';
 import { ItemsTable } from './components/ItemsTable';
+import { OrderError } from './components/OrderError';
 import { OrderHeader } from './components/OrderHeader';
+import { OrderSkeleton } from './components/OrderSkeleton';
 import { PayerCard } from './components/PayerCard';
 import { PendingItems } from './components/PendingItems';
 import { StatusStepper } from './components/StatusStepper';
 import { TotalsPanel } from './components/TotalsPanel';
-import { getMatchedItems, getPendingItems, getTotals } from './domain/order';
 import {
-  DEFAULT_STAGE,
-  getPaymentStatusForStage,
-  getStageIndex,
+  getExcludedItems,
+  getMatchedItems,
+  getSourcingItems,
+  getSubstitutionItems,
+  getTotals,
+} from './domain/order';
+import {
   getStateDescription,
   getStateTitle,
+  getStageIndex,
   isChainStopped,
-  isInvoiceAvailable,
   parseOrderStage,
-  type OrderStageKey,
 } from './domain/status';
-import { assertOrderIntegrity } from './domain/validate';
+import { collectOrderProblems } from './domain/validate';
+import { useOrder } from './hooks/useOrder';
 import { formatRub } from './lib/money';
 import type { Order } from './types/order';
 
-const order = orderData as Order;
+function readDemoStateFromUrl(): DemoStateKey {
+  const value = new URLSearchParams(window.location.search).get('state');
 
-// Мок-данные проверяются на входе: расхождение сумм лучше увидеть сразу.
-assertOrderIntegrity(order);
-
-const totals = getTotals(order);
-const matchedItems = getMatchedItems(order);
-const pendingItems = getPendingItems(order);
-
-function readStageFromUrl(): OrderStageKey {
-  return parseOrderStage(new URLSearchParams(window.location.search).get('state')) ?? DEFAULT_STAGE;
+  return isDemoStateKey(value) ? value : DEFAULT_DEMO_STATE;
 }
 
 export default function App() {
-  const [stage, setStage] = useState<OrderStageKey>(readStageFromUrl);
+  const [demoState, setDemoState] = useState<DemoStateKey>(readDemoStateFromUrl);
+  const { state, retry } = useOrder(demoOrderPath(DEMO_ORDER_NUMBER, demoState));
 
-  function changeStage(next: OrderStageKey) {
-    setStage(next);
+  function changeDemoState(next: DemoStateKey) {
+    setDemoState(next);
 
     const url = new URL(window.location.href);
     url.searchParams.set('state', next);
     window.history.replaceState(null, '', url);
   }
-
-  const paymentStatus = getPaymentStatusForStage(stage, order.paymentStatus);
-  const invoiceAvailable = isInvoiceAvailable(stage);
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
@@ -69,67 +66,115 @@ export default function App() {
       </div>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-6 pb-24 sm:px-6 sm:pt-8 md:pb-8">
-        <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
-          <OrderHeader
-            order={order}
-            totals={totals}
-            paymentStatus={paymentStatus}
-            invoiceAvailable={invoiceAvailable}
+        {state.status === 'loading' ? <OrderSkeleton /> : null}
+        {state.status === 'error' ? <OrderError error={state.error} onRetry={retry} /> : null}
+        {state.status === 'ready' ? (
+          <OrderView
+            order={toOrder(state.order)}
+            demoState={demoState}
+            onChangeDemoState={changeDemoState}
           />
-
-          <div className="mt-5 border-t border-line pt-4">
-            {isChainStopped(stage) ? (
-              <CancelledNotice />
-            ) : (
-              <>
-                {getStageIndex(stage) === null ? null : (
-                  <p className="text-sm text-ink-soft">
-                    <span className="font-semibold text-ink">{getStateTitle(stage)}</span>
-                    {' — '}
-                    {getStateDescription(stage)}
-                  </p>
-                )}
-                <div className="mt-4">
-                  <StatusStepper stage={stage} />
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="mt-4 empty:hidden">
-            <ActionBanner stage={stage} />
-          </div>
-        </section>
-
-        <InvoiceCard invoice={order.invoice} totals={totals} stage={stage} />
-
-        <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-base font-semibold text-ink">Товары</h2>
-            <p className="text-sm text-muted">
-              {totals.matchedCount} подобранных позиций из {totals.totalCount}
-            </p>
-          </div>
-
-          <div className="mt-3 hidden md:block">
-            <ItemsTable items={matchedItems} />
-          </div>
-          <div className="mt-3 md:hidden">
-            <ItemCards items={matchedItems} />
-          </div>
-
-          <PendingItems items={pendingItems} />
-          <TotalsPanel totals={totals} />
-        </section>
-
-        <PayerCard payer={order.payer} />
+        ) : null}
 
         <div className="md:hidden">
-          <DemoStateSwitcher stage={stage} onChange={changeStage} variant="inline" />
+          <DemoStateSwitcher stage={demoState} onChange={changeDemoState} variant="inline" />
         </div>
       </main>
 
-      {/* На телефоне итог и счёт всегда на виду: список из девяти позиций длинный. */}
+      <DemoStateSwitcher stage={demoState} onChange={changeDemoState} />
+    </div>
+  );
+}
+
+interface OrderViewProps {
+  order: Order;
+  demoState: DemoStateKey;
+  onChangeDemoState: (next: DemoStateKey) => void;
+}
+
+function OrderView({ order, demoState }: OrderViewProps) {
+  const totals = getTotals(order);
+  const matched = getMatchedItems(order);
+  const sourcing = getSourcingItems(order);
+  const substitutions = getSubstitutionItems(order);
+  const excluded = getExcludedItems(order);
+  const stage = parseOrderStage(order.statusKey);
+
+  // Расхождение итогов — дефект данных: показываем в консоли, страницу не ломаем.
+  const problems = collectOrderProblems(order);
+
+  if (problems.length > 0) {
+    console.warn(`Заявка ${order.number}:`, problems);
+  }
+
+  return (
+    <>
+      <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
+        <OrderHeader order={order} totals={totals} />
+
+        <div className="mt-5 border-t border-line pt-4">
+          {stage === null ? (
+            <p className="text-sm text-ink-soft" data-testid="unknown-stage">
+              <span className="font-semibold text-ink">Состояние обновляется</span> — мы получили
+              новое состояние заявки, но пока не умеем его показать. Обновите страницу позже.
+            </p>
+          ) : isChainStopped(stage) ? (
+            <CancelledNotice />
+          ) : (
+            <>
+              {getStageIndex(stage) === null ? null : (
+                <p className="text-sm text-ink-soft">
+                  <span className="font-semibold text-ink">{getStateTitle(stage)}</span>
+                  {' — '}
+                  {getStateDescription(stage)}
+                </p>
+              )}
+              <div className="mt-4">
+                <StatusStepper stage={stage} />
+              </div>
+            </>
+          )}
+        </div>
+
+        {stage === null ? null : (
+          <div className="mt-4 empty:hidden">
+            <ActionBanner stage={stage} requiresAction={order.requiresAction} />
+          </div>
+        )}
+      </section>
+
+      <InvoiceCard invoice={order.invoice} totals={totals} stage={stage ?? demoState} />
+
+      <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-semibold text-ink">Товары</h2>
+          <p className="text-sm text-muted">
+            {totals.matchedCount} подобранных позиций из {totals.totalCount}
+          </p>
+        </div>
+
+        {matched.length > 0 ? (
+          <>
+            <div className="mt-3 hidden md:block">
+              <ItemsTable items={matched} />
+            </div>
+            <div className="mt-3 md:hidden">
+              <ItemCards items={matched} />
+            </div>
+          </>
+        ) : (
+          <p className="mt-3 text-sm text-ink-soft">
+            Пока ни одна позиция не подобрана — покажем, как только появятся предложения.
+          </p>
+        )}
+
+        <PendingItems items={sourcing} substitutions={substitutions} />
+        <ExcludedItems items={excluded} />
+        <TotalsPanel totals={totals} />
+      </section>
+
+      <PayerCard payer={order.payer} notice={order.notice} />
+
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div>
@@ -140,10 +185,10 @@ export default function App() {
               {formatRub(totals.totalKopecks)}
             </p>
           </div>
-          {invoiceAvailable ? (
+          {order.invoice ? (
             <a
-              href={`${import.meta.env.BASE_URL}invoice/invoice-demo.pdf`}
-              download={order.invoice.filename}
+              href={invoiceHref(order.invoice)}
+              download={invoiceFilename(order.invoice)}
               className="inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-white"
             >
               Скачать счёт
@@ -151,8 +196,6 @@ export default function App() {
           ) : null}
         </div>
       </div>
-
-      <DemoStateSwitcher stage={stage} onChange={changeStage} />
-    </div>
+    </>
   );
 }

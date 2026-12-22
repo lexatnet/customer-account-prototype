@@ -2,26 +2,45 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_STAGE,
-  ORDER_STAGE_KEYS,
   ORDER_STAGES,
+  ORDER_STAGE_KEYS,
   getNextStepText,
   getPausedAt,
   getPaymentLabel,
-  getPaymentStatusForStage,
   getStage,
   getStageIndex,
   getStateDescription,
   getStateLabel,
   getStateTitle,
-  isActionRequired,
   isChainStopped,
-  isInvoiceAvailable,
-  isProcessingStage,
+  isOrderStageKey,
   parseOrderStage,
+  type OrderStageKey,
 } from './status';
 
-describe('цепочка статусов', () => {
-  it('содержит пять этапов в порядке обработки', () => {
+describe('состояния заявки', () => {
+  it('ключ по умолчанию — счёт готов и ждёт оплаты', () => {
+    expect(DEFAULT_STAGE).toBe('proposal_ready');
+  });
+
+  it('разбирает только известные ключи', () => {
+    expect(parseOrderStage('awaiting_approval')).toBe('awaiting_approval');
+    expect(parseOrderStage('needs_clarification')).toBeNull();
+    expect(parseOrderStage(null)).toBeNull();
+    expect(isOrderStageKey('proposal_ready_approved')).toBe(true);
+    expect(isOrderStageKey('proposal_ready_excluded')).toBe(false);
+  });
+
+  it('у каждого состояния есть заголовок, описание, подсказка и подпись', () => {
+    for (const key of ORDER_STAGE_KEYS) {
+      expect(getStateTitle(key).length).toBeGreaterThan(0);
+      expect(getStateDescription(key).length).toBeGreaterThan(0);
+      expect(getNextStepText(key).length).toBeGreaterThan(0);
+      expect(getStateLabel(key).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('цепочка — пять шагов, и у каждого есть подпись', () => {
     expect(ORDER_STAGES.map((stage) => stage.key)).toEqual([
       'received',
       'sourcing',
@@ -29,119 +48,47 @@ describe('цепочка статусов', () => {
       'paid_preparing',
       'shipped',
     ]);
+    expect(ORDER_STAGES.every((stage) => stage.label.length > 0)).toBe(true);
   });
 
-  it('индексы этапов идут подряд, у состояний вне цепочки индекса нет', () => {
-    expect(getStageIndex('received')).toBe(0);
+  it('варианты предложения стоят на шаге оплаты, согласование — на подборе', () => {
     expect(getStageIndex('proposal_ready')).toBe(2);
-    expect(getStageIndex('shipped')).toBe(4);
-    expect(getStageIndex('needs_clarification')).toBeNull();
+    expect(getStageIndex('proposal_ready_approved')).toBe(2);
+    expect(getStageIndex('awaiting_approval')).toBe(1);
     expect(getStageIndex('cancelled')).toBeNull();
   });
 
-  it('вне цепочки находятся ровно уточнение и отмена', () => {
-    expect(ORDER_STAGE_KEYS.filter((key) => !isProcessingStage(key))).toEqual([
-      'needs_clarification',
-      'cancelled',
-    ]);
+  it('согласование — пауза на подборе, отмена — остановка цепочки', () => {
+    expect(getPausedAt('awaiting_approval')).toBe('sourcing');
+    expect(getPausedAt('sourcing')).toBeNull();
+
+    const stopped = ORDER_STAGE_KEYS.filter(isChainStopped);
+    expect(stopped).toEqual(['cancelled']);
   });
 
-  it('действие требуется только на готовом предложении и при уточнении', () => {
-    const withAction = ORDER_STAGE_KEYS.filter(isActionRequired);
-
-    expect(withAction).toEqual(['proposal_ready', 'needs_clarification']);
+  it('подписи шага не путают оплату с предложением', () => {
+    expect(getStage('proposal_ready')?.label).toBe('Оплата');
+    expect(getStage('paid_preparing')?.label).toBe('Сборка');
+    expect(getStage('cancelled')).toBeNull();
   });
 
-  it('у каждого состояния есть следующий шаг для покупателя', () => {
-    for (const key of ORDER_STAGE_KEYS) {
-      expect(getNextStepText(key).length).toBeGreaterThan(0);
-    }
-  });
-
-  it('этап цепочки описывает текущее состояние и следующий шаг', () => {
-    const stage = getStage('proposal_ready');
-
-    expect(stage?.label).toBe('Оплата');
-    expect(stage?.title).toBe('Счёт готов, ждём оплату');
-    expect(stage?.description).toContain('9 из 10');
-    expect(stage?.nextHint).toContain('После оплаты');
-  });
-
-  it('цепочка называет состояния обработки, оплата живёт в бейдже', () => {
-    const labels = ORDER_STAGES.map((stage) => stage.label);
-
-    expect(labels).toEqual(['Получена', 'Подбор', 'Оплата', 'Сборка', 'Отгружено']);
-    expect(ORDER_STAGES.filter((stage) => stage.title.includes('Оплачено'))).toEqual([]);
-  });
-});
-
-describe('разбор состояния', () => {
-  it('принимает известные ключи', () => {
-    expect(parseOrderStage('sourcing')).toBe('sourcing');
-    expect(parseOrderStage('needs_clarification')).toBe('needs_clarification');
-  });
-
-  it('отбрасывает мусор и пустые значения', () => {
-    expect(parseOrderStage('Sourcing')).toBeNull();
-    expect(parseOrderStage('paid')).toBeNull();
-    expect(parseOrderStage('')).toBeNull();
-    expect(parseOrderStage(null)).toBeNull();
-    expect(parseOrderStage(undefined)).toBeNull();
-  });
-
-  it('по умолчанию показывает готовое предложение', () => {
-    expect(DEFAULT_STAGE).toBe('proposal_ready');
-  });
-});
-
-describe('оплата', () => {
-  it('подписана отдельно от этапов обработки', () => {
-    expect(getPaymentLabel('unpaid')).toBe('Не оплачен');
+  it('оплата — отдельная ось со своими подписями', () => {
     expect(getPaymentLabel('paid')).toBe('Оплачен');
+    expect(getPaymentLabel('unpaid')).toBe('Не оплачен');
+  });
+
+  it('вариант с заменой отличается текстом, но не этапом', () => {
+    expect(getStateDescription('proposal_ready_approved')).not.toBe(
+      getStateDescription('proposal_ready'),
+    );
+    expect(getStateTitle('proposal_ready_approved')).toBe(getStateTitle('proposal_ready'));
   });
 });
 
-describe('состояние заявки в интерфейсе', () => {
-  it('у каждого состояния есть заголовок и описание', () => {
+describe('переходы', () => {
+  it('все ключи известны парсеру', () => {
     for (const key of ORDER_STAGE_KEYS) {
-      expect(getStateTitle(key).length).toBeGreaterThan(0);
-      expect(getStateDescription(key).length).toBeGreaterThan(0);
-      expect(getStateLabel(key).length).toBeGreaterThan(0);
+      expect(parseOrderStage(key)).toBe<OrderStageKey>(key);
     }
-  });
-
-  it('счёт доступен только после подбора позиций', () => {
-    expect(isInvoiceAvailable('received')).toBe(false);
-    expect(isInvoiceAvailable('sourcing')).toBe(false);
-    expect(isInvoiceAvailable('proposal_ready')).toBe(true);
-    expect(isInvoiceAvailable('paid_preparing')).toBe(true);
-    expect(isInvoiceAvailable('shipped')).toBe(true);
-    expect(isInvoiceAvailable('cancelled')).toBe(false);
-  });
-
-  it('оплата не противоречит этапу', () => {
-    expect(getPaymentStatusForStage('proposal_ready', 'unpaid')).toBe('unpaid');
-    expect(getPaymentStatusForStage('needs_clarification', 'unpaid')).toBe('unpaid');
-    expect(getPaymentStatusForStage('paid_preparing', 'unpaid')).toBe('paid');
-    expect(getPaymentStatusForStage('shipped', 'unpaid')).toBe('paid');
-  });
-});
-
-describe('пауза и остановка цепочки', () => {
-  it('уточнение ставит цепочку на паузу на этапе подбора', () => {
-    expect(getPausedAt('needs_clarification')).toBe('sourcing');
-    expect(getStageIndex('sourcing')).toBe(1);
-  });
-
-  it('пауза есть только у уточнения', () => {
-    const paused = ORDER_STAGE_KEYS.filter((key) => getPausedAt(key) !== null);
-
-    expect(paused).toEqual(['needs_clarification']);
-  });
-
-  it('отмена останавливает цепочку целиком', () => {
-    expect(ORDER_STAGE_KEYS.filter(isChainStopped)).toEqual(['cancelled']);
-    expect(isChainStopped('needs_clarification')).toBe(false);
-    expect(isChainStopped('proposal_ready')).toBe(false);
   });
 });

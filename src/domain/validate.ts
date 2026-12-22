@@ -1,73 +1,74 @@
-import type { Order } from '../types/order';
+import type { Order, OrderItem } from '../types/order';
 
 /**
- * Проверка целостности данных заявки на входе. Прототип без бэкенда:
- * если мок-данные разойдутся с итогом, лучше упасть с внятным сообщением,
- * чем показать покупателю неверную сумму.
+ * Проверка связности заявки. Сервер отдаёт итоги и состав отдельно, и
+ * расхождение между ними — дефект данных, который лучше увидеть в консоли,
+ * чем в жалобе покупателя. Страницу из-за этого не ломаем: функции возвращают
+ * список проблем, решение — за вызывающим кодом.
  */
 export function collectOrderProblems(order: Order): string[] {
   const problems: string[] = [];
-  const ids = new Set<number>();
-  let matchedCount = 0;
-  let sumKopecks = 0;
+  const matched = order.items.filter((item) => item.status === 'matched');
+  const lineSum = matched.reduce((sum, item) => sum + item.lineTotalKopecks, 0);
 
   for (const item of order.items) {
-    if (ids.has(item.id)) {
-      problems.push(`позиция ${item.id}: повторяющийся id`);
-    }
-    ids.add(item.id);
-
-    if (item.status === 'matched') {
-      matchedCount += 1;
-
-      if (item.unitPriceKopecks === null || item.lineTotalKopecks === null) {
-        problems.push(`позиция ${item.id}: подобранной позиции нужна цена и сумма`);
-        continue;
-      }
-
-      if (item.unitPriceKopecks * item.quantity !== item.lineTotalKopecks) {
-        problems.push(
-          `позиция ${item.id}: цена × количество = ${item.unitPriceKopecks * item.quantity}, а сумма строки ${item.lineTotalKopecks}`,
-        );
-      }
-
-      if (!item.supplierName) {
-        problems.push(`позиция ${item.id}: у подобранной позиции нет предложения поставщика`);
-      }
-
-      sumKopecks += item.lineTotalKopecks;
-    }
-
-    if (item.status === 'pending') {
-      if (
-        item.unitPriceKopecks !== null ||
-        item.lineTotalKopecks !== null ||
-        item.supplierName !== null
-      ) {
-        problems.push(`позиция ${item.id}: у неподобранной позиции не должно быть цены`);
-      }
-    }
+    problems.push(...collectItemProblems(item));
   }
 
-  if (order.items.length !== order.totalCount) {
-    problems.push(`позиций ${order.items.length}, а в заявке заявлено ${order.totalCount}`);
+  const ids = order.items.map((item) => item.id);
+
+  if (new Set(ids).size !== ids.length) {
+    problems.push('в ответе повторяются номера позиций');
   }
 
-  if (matchedCount !== order.processedCount) {
-    problems.push(`подобрано ${matchedCount}, а заявлено обработано ${order.processedCount}`);
+  if (lineSum !== order.declaredTotals.matchedAmountKopecks) {
+    problems.push(
+      `сумма подобранных позиций ${lineSum} не сходится с итогом ${order.declaredTotals.matchedAmountKopecks}`,
+    );
   }
 
-  if (sumKopecks !== order.totalKopecks) {
-    problems.push(`сумма строк ${sumKopecks}, а в заявке итог ${order.totalKopecks}`);
+  if (matched.length !== order.declaredTotals.matchedCount) {
+    problems.push(
+      `подобрано ${matched.length} позиций, а сервер заявил ${order.declaredTotals.matchedCount}`,
+    );
+  }
+
+  if (order.items.length !== order.declaredTotals.totalCount) {
+    problems.push(
+      `в ответе ${order.items.length} позиций, а сервер заявил ${order.declaredTotals.totalCount}`,
+    );
   }
 
   return problems;
 }
 
+function collectItemProblems(item: OrderItem): string[] {
+  if (item.quantity <= 0) {
+    return [`позиция ${item.id}: количество должно быть положительным`];
+  }
+
+  if (item.status !== 'matched') {
+    return [];
+  }
+
+  const problems: string[] = [];
+
+  if (item.eta.maxDays < item.eta.minDays) {
+    problems.push(`позиция ${item.id}: срок поставки заканчивается раньше, чем начинается`);
+  }
+
+  if (item.lineTotalKopecks !== item.unitPriceKopecks * item.quantity) {
+    problems.push(`позиция ${item.id}: сумма строки не равна цене, умноженной на количество`);
+  }
+
+  return problems;
+}
+
+/** Бросающая версия — для тестов и мест, где дефект данных должен остановить работу. */
 export function assertOrderIntegrity(order: Order): void {
   const problems = collectOrderProblems(order);
 
   if (problems.length > 0) {
-    throw new Error(`Данные заявки не сходятся:\n- ${problems.join('\n- ')}`);
+    throw new Error(`Заявка ${order.number}: ${problems.join('; ')}`);
   }
 }

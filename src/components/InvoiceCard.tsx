@@ -1,10 +1,10 @@
 import type { OrderTotals } from '../domain/order';
-import { isInvoiceAvailable, type OrderStageKey } from '../domain/status';
+import type { OrderStageKey } from '../domain/status';
 import { formatRub } from '../lib/money';
 import type { Invoice } from '../types/order';
 
 interface InvoiceCardProps {
-  invoice: Invoice;
+  invoice: Invoice | null;
   totals: OrderTotals;
   stage: OrderStageKey;
 }
@@ -23,24 +23,29 @@ function DownloadIcon() {
   );
 }
 
-/** Путь к файлу строится от base: на GitHub Pages приложение живёт в подкаталоге. */
-export const INVOICE_URL = `${import.meta.env.BASE_URL}invoice/invoice-demo.pdf`;
+/** Путь из ответа относительный: на GitHub Pages приложение живёт в подкаталоге. */
+export function invoiceHref(invoice: Invoice): string {
+  return `${import.meta.env.BASE_URL}${invoice.downloadUrl.replace(/^\/+/, '')}`;
+}
+
+/** Имя файла берём из адреса: контракт отдаёт ссылку, а не отдельное поле. */
+export function invoiceFilename(invoice: Invoice): string {
+  return invoice.downloadUrl.split('/').pop() ?? 'invoice.pdf';
+}
 
 function invoiceUnavailableText(stage: OrderStageKey): string {
   if (stage === 'cancelled') {
     return 'Заявка отменена, счёт не формируется.';
   }
 
-  if (stage === 'needs_clarification') {
-    return 'Счёт появится, когда ответите на уточнение и мы закончим подбор.';
+  if (stage === 'awaiting_approval') {
+    return 'Счёт выставим после согласования замены.';
   }
 
   return 'Счёт появится, когда подберём товары и сформируем предложение.';
 }
 
 export function InvoiceCard({ invoice, totals, stage }: InvoiceCardProps) {
-  const available = isInvoiceAvailable(stage);
-
   return (
     <section
       className="rounded-card border border-line bg-surface p-4 sm:p-5"
@@ -56,24 +61,26 @@ export function InvoiceCard({ invoice, totals, stage }: InvoiceCardProps) {
             Счёт на оплату
           </h2>
 
-          {available ? (
+          {invoice ? (
             <>
               <p className="mt-1 text-base font-semibold text-ink">Счёт №{invoice.number}</p>
               <p className="mt-0.5 text-sm text-ink-soft">
                 {formatRub(totals.totalKopecks)} · {totals.matchedCount} из {totals.totalCount}{' '}
                 позиций
               </p>
-              <p className="mt-1 text-sm text-muted">{invoice.note}</p>
+              {invoice.training ? (
+                <p className="mt-1 text-sm text-muted">Учебный счёт. Не для реальных платежей.</p>
+              ) : null}
             </>
           ) : (
             <p className="mt-1 max-w-md text-sm text-ink-soft">{invoiceUnavailableText(stage)}</p>
           )}
         </div>
 
-        {available ? (
+        {invoice ? (
           <a
-            href={INVOICE_URL}
-            download={invoice.filename}
+            href={invoiceHref(invoice)}
+            download={invoiceFilename(invoice)}
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-ink"
             data-testid="invoice-download"
           >

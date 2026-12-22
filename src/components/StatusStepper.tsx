@@ -51,11 +51,10 @@ function PauseIcon() {
 }
 
 export function StatusStepper({ stage }: StatusStepperProps) {
-  const stageIndex = getStageIndex(stage);
-  const pausedAt = getPausedAt(stage);
-  const pausedIndex = pausedAt === null ? null : getStageIndex(pausedAt);
-  const currentIndex = stageIndex ?? pausedIndex;
-  const isPaused = stageIndex === null && pausedIndex !== null;
+  // Состояние согласования встаёт на шаг подбора, но помечается паузой:
+  // шаг пройден не до конца, пока покупатель не ответил.
+  const currentIndex = getStageIndex(stage);
+  const isPaused = getPausedAt(stage) !== null;
 
   const caption =
     currentIndex === null

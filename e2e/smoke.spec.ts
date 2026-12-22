@@ -17,11 +17,12 @@ test.describe('страница заявки', () => {
     await expect(page.getByTestId('order-total')).toHaveText(/131\s786\s₽/);
     await expect(page.getByText('Итого по 9 из 10 позиций').first()).toBeVisible();
 
-    const pending = page.getByTestId('pending-items');
+    // Счёт выставлен только по финальному составу: десятая позиция не вошла в заказ.
+    const excluded = page.getByTestId('excluded-items');
 
-    await expect(pending).toContainText('Тройник DN160/110 45°');
-    await expect(pending).toContainText('Цена: —');
-    await expect(pending).toContainText('Срок: уточняется');
+    await expect(excluded).toContainText('Тройник DN160/110 45°');
+    await expect(excluded).toContainText('не удалось подобрать');
+    await expect(page.getByTestId('pending-items')).toHaveCount(0);
 
     await expect(page.getByText('ООО Учебный покупатель')).toBeVisible();
     await expect(page.getByText('0000000000')).toBeVisible();
@@ -36,14 +37,18 @@ test.describe('страница заявки', () => {
 
     await expect(current).toHaveCount(1);
     await expect(current).toContainText('Подбор');
-    await expect(page.getByText('Ищем позиции у поставщиков')).toBeVisible();
+    await expect(page.getByText('Девять позиций из десяти подобраны')).toBeVisible();
+    await expect(page.getByTestId('invoice-download')).toHaveCount(0);
   });
 
   test('неподобранная позиция не выглядит бесплатной', async ({ page }) => {
-    await page.goto('./');
+    await page.goto('./?state=sourcing');
 
     const pending = page.getByTestId('pending-items');
 
+    await expect(pending).toContainText('Тройник DN160/110 45°');
+    await expect(pending).toContainText('Цена: —');
+    await expect(pending).toContainText('Срок: уточняется');
     await expect(pending).toContainText('не входит в счёт и в итог');
     await expect(pending).not.toContainText('0,00');
   });

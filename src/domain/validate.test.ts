@@ -1,60 +1,118 @@
 import { describe, expect, it } from 'vitest';
 
-import orderJson from '../../materials/order.json';
-import type { Order } from '../types/order';
 import { assertOrderIntegrity, collectOrderProblems } from './validate';
+import type { Order, MatchedOrderItem } from '../types/order';
 
-const order = orderJson as Order;
-
-function cloneOrder(): Order {
-  return structuredClone(order);
+function makeOrder(): Order {
+  return {
+    number: '853933',
+    statusKey: 'proposal_ready',
+    requiresAction: true,
+    paymentStatus: 'unpaid',
+    items: [
+      {
+        id: 1,
+        clientName: 'Труба ПНД Ду110',
+        quantity: 2,
+        unit: 'шт.',
+        status: 'matched',
+        supplierName: 'Труба ПВХ Sinikon DN110',
+        supplierSku: 'DEMO-001',
+        unitPriceKopecks: 100_000,
+        lineTotalKopecks: 200_000,
+        eta: { minDays: 2, maxDays: 3 },
+      },
+      { id: 2, clientName: 'Отвод DN110 45°', quantity: 1, unit: 'шт.', status: 'sourcing' },
+    ],
+    declaredTotals: { matchedCount: 1, totalCount: 2, matchedAmountKopecks: 200_000 },
+    payer: {
+      name: 'ООО «Учебный покупатель»',
+      inn: '0000000000',
+      kpp: '000000000',
+      address: 'Учебный адрес, дом 0',
+      email: 'buyer@example.com',
+    },
+    invoice: { number: 'DEMO-853933', downloadUrl: '/invoice/invoice-demo.pdf', training: true },
+    notice: 'Вымышленные учебные реквизиты.',
+  };
 }
 
-describe('проверка данных заявки', () => {
-  it('данные из задания проходят проверку без замечаний', () => {
-    expect(collectOrderProblems(order)).toEqual([]);
-    expect(() => assertOrderIntegrity(order)).not.toThrow();
+function firstMatched(order: Order): MatchedOrderItem {
+  const item = order.items[0];
+
+  if (item?.status !== 'matched') {
+    throw new Error('в фикстуре первая позиция должна быть подобранной');
+  }
+
+  return item;
+}
+
+describe('связность заявки', () => {
+  it('корректная заявка не даёт проблем', () => {
+    expect(collectOrderProblems(makeOrder())).toEqual([]);
   });
 
-  it('ловит расхождение итога с суммой строк', () => {
-    const broken = cloneOrder();
-    broken.totalKopecks += 1;
+  it('ловит расхождение суммы строк с итогом сервера', () => {
+    const order = makeOrder();
+    order.declaredTotals.matchedAmountKopecks = 999;
 
-    expect(collectOrderProblems(broken).join(' ')).toContain('а в заявке итог');
-    expect(() => assertOrderIntegrity(broken)).toThrow(/не сходятся/);
+    expect(collectOrderProblems(order).join('\n')).toMatch(/не сходится с итогом/);
   });
 
-  it('ловит ошибку в сумме строки', () => {
-    const broken = cloneOrder();
-    const first = broken.items[0];
+  it('ловит расхождение количества подобранных позиций', () => {
+    const order = makeOrder();
+    order.declaredTotals.matchedCount = 2;
 
-    if (!first) throw new Error('в данных нет первой позиции');
-    first.lineTotalKopecks = 1;
-
-    expect(collectOrderProblems(broken).join(' ')).toContain('сумма строки');
+    expect(collectOrderProblems(order).join('\n')).toMatch(/а сервер заявил 2/);
   });
 
-  it('ловит цену у неподобранной позиции', () => {
-    const broken = cloneOrder();
-    const pending = broken.items.find((item) => item.status === 'pending');
+  it('ловит расхождение общего числа позиций', () => {
+    const order = makeOrder();
+    order.declaredTotals.totalCount = 5;
 
-    if (!pending) throw new Error('в данных нет неподобранной позиции');
-    pending.unitPriceKopecks = 100;
-
-    expect(collectOrderProblems(broken).join(' ')).toContain('не должно быть цены');
+    expect(collectOrderProblems(order).join('\n')).toMatch(/в ответе 2 позиций/);
   });
 
-  it('ловит расхождение счётчиков и повторы id', () => {
-    const broken = cloneOrder();
-    broken.processedCount = 8;
-    const duplicate = broken.items[0];
+  it('ловит сумму строки, не равную цене на количество', () => {
+    const order = makeOrder();
+    firstMatched(order).lineTotalKopecks = 1;
 
-    if (!duplicate) throw new Error('в данных нет первой позиции');
-    broken.items.push({ ...duplicate });
+    expect(collectOrderProblems(order).join('\n')).toMatch(/сумма строки не равна/);
+  });
 
-    const problems = collectOrderProblems(broken).join(' ');
+  it('ловит перевёрнутый срок поставки', () => {
+    const order = makeOrder();
+    firstMatched(order).eta = { minDays: 5, maxDays: 2 };
 
-    expect(problems).toContain('повторяющийся id');
-    expect(problems).toContain('подобрано 10');
+    expect(collectOrderProblems(order).join('\n')).toMatch(/срок поставки/);
+  });
+
+  it('ловит неположительное количество', () => {
+    const order = makeOrder();
+    const item = order.items[1];
+
+    if (item) {
+      item.quantity = 0;
+    }
+
+    expect(collectOrderProblems(order).join('\n')).toMatch(/количество должно быть положительным/);
+  });
+
+  it('ловит повторяющиеся номера позиций', () => {
+    const order = makeOrder();
+    const item = order.items[1];
+
+    if (item) {
+      item.id = 1;
+    }
+
+    expect(collectOrderProblems(order).join('\n')).toMatch(/повторяются номера позиций/);
+  });
+
+  it('бросающая версия называет номер заявки', () => {
+    const order = makeOrder();
+    order.declaredTotals.totalCount = 5;
+
+    expect(() => assertOrderIntegrity(order)).toThrow(/853933/);
   });
 });

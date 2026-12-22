@@ -1,8 +1,9 @@
+import { formatEta } from '../lib/eta';
 import { formatRubExact } from '../lib/money';
-import type { OrderItem } from '../types/order';
+import type { MatchedOrderItem } from '../types/order';
 
 interface ItemCardsProps {
-  items: OrderItem[];
+  items: MatchedOrderItem[];
 }
 
 /**
@@ -18,17 +19,13 @@ export function ItemCards({ items }: ItemCardsProps) {
             <span className="w-4 shrink-0 text-sm text-muted tabular-nums">{item.id}</span>
             <div className="min-w-0">
               <p className="text-sm leading-snug font-medium text-ink">{item.clientName}</p>
-              {item.supplierName ? (
-                <p className="mt-1 flex gap-1.5 text-sm leading-snug text-ink-soft">
-                  <span className="text-muted" aria-hidden="true">
-                    →
-                  </span>
-                  <span>{item.supplierName}</span>
-                </p>
-              ) : null}
-              {item.supplierSku ? (
-                <p className="mt-1 text-sm text-muted">арт. {item.supplierSku}</p>
-              ) : null}
+              <p className="mt-1 flex gap-1.5 text-sm leading-snug text-ink-soft">
+                <span className="text-muted" aria-hidden="true">
+                  →
+                </span>
+                <span>{item.supplierName}</span>
+              </p>
+              <p className="mt-1 text-sm text-muted">арт. {item.supplierSku}</p>
             </div>
           </div>
 
@@ -38,22 +35,18 @@ export function ItemCards({ items }: ItemCardsProps) {
                 {item.quantity} {item.unit}
               </p>
               <p className="whitespace-nowrap text-muted">
-                {item.unitPriceKopecks === null
-                  ? '—'
-                  : `${formatRubExact(item.unitPriceKopecks)} / шт.`}
+                {formatRubExact(item.unitPriceKopecks)} / шт.
               </p>
             </div>
             <div className="text-right">
               <p className="text-sm text-muted">Сумма</p>
               <p className="text-sm font-semibold whitespace-nowrap text-ink">
-                {item.lineTotalKopecks === null ? '—' : formatRubExact(item.lineTotalKopecks)}
+                {formatRubExact(item.lineTotalKopecks)}
               </p>
             </div>
           </div>
 
-          <p className="mt-1 pl-6 text-sm text-muted">
-            Отгрузка: {item.shippingEta ?? 'уточняется'}
-          </p>
+          <p className="mt-1 pl-6 text-sm text-muted">Отгрузка: {formatEta(item.eta)}</p>
         </li>
       ))}
     </ul>

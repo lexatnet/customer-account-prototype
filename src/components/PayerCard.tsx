@@ -2,9 +2,11 @@ import type { Payer } from '../types/order';
 
 interface PayerCardProps {
   payer: Payer;
+  /** Пометка о характере данных из `meta` ответа, а не из реквизитов. */
+  notice: string;
 }
 
-export function PayerCard({ payer }: PayerCardProps) {
+export function PayerCard({ payer, notice }: PayerCardProps) {
   return (
     <section
       className="rounded-card border border-line bg-surface p-4 sm:p-5"
@@ -41,7 +43,7 @@ export function PayerCard({ payer }: PayerCardProps) {
         </div>
       </dl>
 
-      <p className="mt-3 border-t border-line pt-2 text-sm text-muted">{payer.note}</p>
+      <p className="mt-3 border-t border-line pt-2 text-sm text-muted">{notice}</p>
     </section>
   );
 }

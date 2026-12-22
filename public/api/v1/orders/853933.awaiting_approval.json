@@ -3,10 +3,10 @@
     "id": "ord_853933",
     "number": "853933",
     "status": {
-      "key": "needs_clarification",
+      "key": "awaiting_approval",
       "requiresAction": true,
       "reason": {
-        "code": "item_clarification",
+        "code": "substitution_approval",
         "itemIds": [
           10
         ]
@@ -274,14 +274,31 @@
           "quantity": 4,
           "unit": "шт."
         },
-        "state": "sourcing"
+        "state": "substitution",
+        "offer": {
+          "supplier": {
+            "name": "Тройник ПВХ для наружной канализации DN160/110, 45°",
+            "sku": "DEMO-010"
+          },
+          "unitPrice": {
+            "amount": 430000,
+            "currency": "RUB"
+          },
+          "lineTotal": {
+            "amount": 1720000,
+            "currency": "RUB"
+          },
+          "eta": {
+            "minDays": 3,
+            "maxDays": 5
+          }
+        },
+        "reason": {
+          "code": "not_exact_match"
+        }
       }
     ],
-    "invoice": {
-      "number": "DEMO-853933",
-      "downloadUrl": "/invoice/invoice-demo.pdf",
-      "training": true
-    },
+    "invoice": null,
     "customer": {
       "name": "ООО Учебный покупатель",
       "inn": "0000000000",

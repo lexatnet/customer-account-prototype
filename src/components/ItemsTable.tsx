@@ -1,8 +1,9 @@
+import { formatEta } from '../lib/eta';
 import { formatRubExact } from '../lib/money';
-import type { OrderItem } from '../types/order';
+import type { MatchedOrderItem } from '../types/order';
 
 interface ItemsTableProps {
-  items: OrderItem[];
+  items: MatchedOrderItem[];
 }
 
 /**
@@ -43,30 +44,24 @@ export function ItemsTable({ items }: ItemsTableProps) {
               <td className="py-3 pr-2 text-muted tabular-nums">{item.id}</td>
               <td className="max-w-[30rem] px-2 py-3">
                 <p className="font-medium leading-snug text-ink">{item.clientName}</p>
-                {item.supplierName ? (
-                  <p className="mt-1 flex gap-1.5 leading-snug text-ink-soft">
-                    <span className="text-muted" aria-hidden="true">
-                      →
-                    </span>
-                    <span>{item.supplierName}</span>
-                  </p>
-                ) : null}
-                {item.supplierSku ? (
-                  <p className="mt-1 text-xs text-muted">арт. {item.supplierSku}</p>
-                ) : null}
+                <p className="mt-1 flex gap-1.5 leading-snug text-ink-soft">
+                  <span className="text-muted" aria-hidden="true">
+                    →
+                  </span>
+                  <span>{item.supplierName}</span>
+                </p>
+                <p className="mt-1 text-xs text-muted">арт. {item.supplierSku}</p>
               </td>
               <td className="px-2 py-3 text-right whitespace-nowrap text-ink-soft">
                 {item.quantity} {item.unit}
               </td>
               <td className="px-2 py-3 text-right whitespace-nowrap text-ink-soft">
-                {item.unitPriceKopecks === null ? '—' : formatRubExact(item.unitPriceKopecks)}
+                {formatRubExact(item.unitPriceKopecks)}
               </td>
               <td className="px-2 py-3 text-right font-medium whitespace-nowrap text-ink">
-                {item.lineTotalKopecks === null ? '—' : formatRubExact(item.lineTotalKopecks)}
+                {formatRubExact(item.lineTotalKopecks)}
               </td>
-              <td className="py-3 pl-2 text-xs leading-snug text-muted">
-                {item.shippingEta ?? 'уточняется'}
-              </td>
+              <td className="py-3 pl-2 text-xs leading-snug text-muted">{formatEta(item.eta)}</td>
             </tr>
           ))}
         </tbody>

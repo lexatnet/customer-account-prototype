@@ -1,63 +1,110 @@
 import { describe, expect, it } from 'vitest';
 
-import orderJson from '../../materials/order.json';
+import {
+  describeItem,
+  getExcludedItems,
+  getMatchedItems,
+  getSourcingItems,
+  getTotals,
+} from './order';
 import type { Order } from '../types/order';
-import { formatRub } from '../lib/money';
-import { getLineTotal, getMatchedItems, getPendingItems, getTotals, isMatchedItem } from './order';
 
-const order = orderJson as Order;
+function makeOrder(overrides: Partial<Order> = {}): Order {
+  return {
+    number: '853933',
+    statusKey: 'proposal_ready',
+    requiresAction: true,
+    paymentStatus: 'unpaid',
+    items: [
+      {
+        id: 1,
+        clientName: 'Труба ПНД Ду110',
+        quantity: 2,
+        unit: 'шт.',
+        status: 'matched',
+        supplierName: 'Труба ПВХ Sinikon DN110',
+        supplierSku: 'DEMO-001',
+        unitPriceKopecks: 100_000,
+        lineTotalKopecks: 200_000,
+        eta: { minDays: 2, maxDays: 3 },
+      },
+      { id: 2, clientName: 'Отвод DN110 45°', quantity: 1, unit: 'шт.', status: 'sourcing' },
+      {
+        id: 3,
+        clientName: 'Тройник DN160/110 45°',
+        quantity: 4,
+        unit: 'шт.',
+        status: 'excluded',
+        reasonCode: 'not_sourced',
+      },
+    ],
+    declaredTotals: { matchedCount: 1, totalCount: 3, matchedAmountKopecks: 200_000 },
+    payer: {
+      name: 'ООО «Учебный покупатель»',
+      inn: '0000000000',
+      kpp: '000000000',
+      address: 'Учебный адрес, дом 0',
+      email: 'buyer@example.com',
+    },
+    invoice: { number: 'DEMO-853933', downloadUrl: '/invoice/invoice-demo.pdf', training: true },
+    notice: 'Вымышленные учебные реквизиты.',
+    ...overrides,
+  };
+}
 
-describe('итоги заявки', () => {
-  const totals = getTotals(order);
+describe('позиции заявки', () => {
+  it('разделяет подобранные, подбираемые и исключённые', () => {
+    const order = makeOrder();
 
-  it('итог по подобранным позициям — 131 786 ₽', () => {
-    expect(totals.totalKopecks).toBe(13178600);
-    expect(formatRub(totals.totalKopecks)).toBe('131\u00A0786\u00A0₽');
+    expect(getMatchedItems(order).map((item) => item.id)).toEqual([1]);
+    expect(getSourcingItems(order).map((item) => item.id)).toEqual([2]);
+    expect(getExcludedItems(order).map((item) => item.id)).toEqual([3]);
   });
 
-  it('совпадает с суммой, объявленной в данных заявки', () => {
-    expect(totals.totalKopecks).toBe(order.totalKopecks);
+  it('у подобранной позиции цена и срок есть всегда — это гарантия типа', () => {
+    const [matched] = getMatchedItems(makeOrder());
+
+    expect(matched?.unitPriceKopecks).toBe(100_000);
+    expect(matched?.eta).toEqual({ minDays: 2, maxDays: 3 });
   });
 
-  it('считает позиции: 9 подобранных из 10', () => {
-    expect(totals.matchedCount).toBe(9);
-    expect(totals.pendingCount).toBe(1);
-    expect(totals.totalCount).toBe(10);
-    expect(totals.hasPending).toBe(true);
-    expect(totals.matchedCount + totals.pendingCount).toBe(totals.totalCount);
-  });
+  it('у подбираемой и исключённой позиции нет цены', () => {
+    const order = makeOrder();
+    const sourcing = getSourcingItems(order)[0];
+    const excluded = getExcludedItems(order)[0];
 
-  it('счётчики данных не расходятся с фактическим составом позиций', () => {
-    expect(order.processedCount).toBe(totals.matchedCount);
-    expect(order.totalCount).toBe(totals.totalCount);
+    expect(sourcing).not.toHaveProperty('unitPriceKopecks');
+    expect(excluded).not.toHaveProperty('unitPriceKopecks');
   });
 });
 
-describe('позиции', () => {
-  it('каждая подобранная строка равна цене за единицу, умноженной на количество', () => {
-    for (const item of getMatchedItems(order)) {
-      expect(item.unitPriceKopecks).not.toBeNull();
-      expect(getLineTotal(item)).toBe(item.lineTotalKopecks);
-      expect(getLineTotal(item)).toBe((item.unitPriceKopecks ?? 0) * item.quantity);
-    }
+describe('итоги', () => {
+  it('считаются по строкам, а не берутся из ответа', () => {
+    const totals = getTotals(makeOrder());
+
+    expect(totals).toEqual({
+      totalKopecks: 200_000,
+      matchedCount: 1,
+      sourcingCount: 1,
+      substitutionCount: 0,
+      excludedCount: 1,
+      totalCount: 3,
+      hasPending: true,
+    });
   });
 
-  it('неподобранная позиция не имеет цены и не попадает в итог', () => {
-    const pending = getPendingItems(order);
+  it('пустая заявка даёт нулевой итог', () => {
+    const totals = getTotals(makeOrder({ items: [] }));
 
-    expect(pending).toHaveLength(1);
-
-    for (const item of pending) {
-      expect(isMatchedItem(item)).toBe(false);
-      expect(item.unitPriceKopecks).toBeNull();
-      expect(item.lineTotalKopecks).toBeNull();
-      expect(getLineTotal(item)).toBeNull();
-    }
+    expect(totals.totalKopecks).toBe(0);
+    expect(totals.hasPending).toBe(false);
   });
+});
 
-  it('сумма итога складывается только из строк таблицы', () => {
-    const fromLines = order.items.reduce((sum, item) => sum + (item.lineTotalKopecks ?? 0), 0);
+describe('подпись позиции', () => {
+  it('склеивает название и количество', () => {
+    const [item] = makeOrder().items;
 
-    expect(fromLines).toBe(getTotals(order).totalKopecks);
+    expect(item ? describeItem(item) : '').toBe('Труба ПНД Ду110, 2 шт.');
   });
 });

@@ -1,49 +1,66 @@
-import type { Order, OrderItem } from '../types/order';
+import type {
+  ExcludedOrderItem,
+  MatchedOrderItem,
+  Order,
+  OrderItem,
+  SourcingOrderItem,
+  SubstitutionOrderItem,
+} from '../types/order';
 
 export interface OrderTotals {
-  /** Сумма подобранных позиций, копейки. */
+  /** Сумма подобранных позиций по строкам, копейки. */
   totalKopecks: number;
   matchedCount: number;
-  pendingCount: number;
+  sourcingCount: number;
+  /** Позиции с предложенной заменой: в итог не входят до согласования. */
+  substitutionCount: number;
+  excludedCount: number;
   totalCount: number;
   /** Есть ли позиции, по которым цена ещё не определена. */
   hasPending: boolean;
 }
 
-/** Позиция попала в предложение: подобран товар и посчитана сумма строки. */
-export function isMatchedItem(item: OrderItem): boolean {
-  return item.status === 'matched' && item.lineTotalKopecks !== null;
+export function getMatchedItems(order: Order): MatchedOrderItem[] {
+  return order.items.filter((item): item is MatchedOrderItem => item.status === 'matched');
 }
 
-export function getMatchedItems(order: Order): OrderItem[] {
-  return order.items.filter(isMatchedItem);
+export function getSourcingItems(order: Order): SourcingOrderItem[] {
+  return order.items.filter((item): item is SourcingOrderItem => item.status === 'sourcing');
 }
 
-export function getPendingItems(order: Order): OrderItem[] {
-  return order.items.filter((item) => item.status === 'pending');
+export function getSubstitutionItems(order: Order): SubstitutionOrderItem[] {
+  return order.items.filter(
+    (item): item is SubstitutionOrderItem => item.status === 'substitution',
+  );
 }
 
-export function getLineTotal(item: OrderItem): number | null {
-  if (!isMatchedItem(item) || item.unitPriceKopecks === null) {
-    return null;
-  }
-
-  return item.unitPriceKopecks * item.quantity;
+export function getExcludedItems(order: Order): ExcludedOrderItem[] {
+  return order.items.filter((item): item is ExcludedOrderItem => item.status === 'excluded');
 }
 
 /**
- * Итог считается по позициям, а не берётся из поля totalKopecks:
- * так интерфейс показывает ровно то, что видно в строках.
+ * Итог считается по строкам, а не берётся из ответа сервера: интерфейс
+ * показывает ровно то, что видно в таблице. Заявленный итог сверяется
+ * отдельно (`collectOrderProblems`) — расхождение это дефект, а не «другая правда».
  */
 export function getTotals(order: Order): OrderTotals {
   const matched = getMatchedItems(order);
-  const pending = getPendingItems(order);
+  const sourcing = getSourcingItems(order);
+  const substitution = getSubstitutionItems(order);
+  const excluded = getExcludedItems(order);
 
   return {
-    totalKopecks: matched.reduce((sum, item) => sum + (item.lineTotalKopecks ?? 0), 0),
+    totalKopecks: matched.reduce((sum, item) => sum + item.lineTotalKopecks, 0),
     matchedCount: matched.length,
-    pendingCount: pending.length,
+    sourcingCount: sourcing.length,
+    substitutionCount: substitution.length,
+    excludedCount: excluded.length,
     totalCount: order.items.length,
-    hasPending: pending.length > 0,
+    hasPending: sourcing.length > 0,
   };
+}
+
+/** Короткая подпись позиции: «Тройник DN160/110 45°, 4 шт.». */
+export function describeItem(item: OrderItem): string {
+  return `${item.clientName}, ${item.quantity} ${item.unit}`;
 }

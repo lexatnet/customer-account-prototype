@@ -272,7 +272,10 @@
           "quantity": 4,
           "unit": "шт."
         },
-        "state": "sourcing"
+        "state": "excluded",
+        "reason": {
+          "code": "not_sourced"
+        }
       }
     ],
     "invoice": {

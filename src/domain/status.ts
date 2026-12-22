@@ -4,21 +4,21 @@ import type { PaymentStatus } from '../types/order';
 export type ProcessingStageKey =
   'received' | 'sourcing' | 'proposal_ready' | 'paid_preparing' | 'shipped';
 
-/** Состояния вне цепочки: заявка либо ждёт ответа покупателя, либо остановлена. */
-export type OffChainStageKey = 'needs_clarification' | 'cancelled';
+/** Состояния вне цепочки: ждём решения покупателя или заявка остановлена. */
+export type OffChainStageKey = 'awaiting_approval' | 'cancelled';
 
-export type OrderStageKey = ProcessingStageKey | OffChainStageKey;
+/**
+ * Состояние, которое встаёт на этап «Оплата», но с другим составом заказа:
+ * замена согласована, в счёте десять позиций.
+ */
+export type ProposalVariantKey = 'proposal_ready_approved';
+
+export type OrderStageKey = ProcessingStageKey | OffChainStageKey | ProposalVariantKey;
 
 export interface StageDescriptor {
   key: ProcessingStageKey;
   /** Короткая подпись в степпере. */
   label: string;
-  /** Заголовок текущего состояния. */
-  title: string;
-  /** Что происходит прямо сейчас. */
-  description: string;
-  /** Что будет дальше — снимает вопрос «сколько ещё ждать». */
-  nextHint: string;
 }
 
 export interface OffChainDescriptor {
@@ -28,66 +28,114 @@ export interface OffChainDescriptor {
   nextHint: string;
 }
 
+/** Цепочка: подписи шагов. Тексты состояний живут отдельно — их девять. */
 export const ORDER_STAGES: readonly StageDescriptor[] = [
-  {
-    key: 'received',
-    label: 'Получена',
+  { key: 'received', label: 'Получена' },
+  { key: 'sourcing', label: 'Подбор' },
+  { key: 'proposal_ready', label: 'Оплата' },
+  { key: 'paid_preparing', label: 'Сборка' },
+  { key: 'shipped', label: 'Отгружено' },
+];
+
+interface StateText {
+  /** Подпись в демо-переключателе и служебных местах. */
+  label: string;
+  title: string;
+  description: string;
+  nextHint: string;
+}
+
+const STATE_TEXTS: Record<OrderStageKey, StateText> = {
+  received: {
+    label: 'Заявка получена',
     title: 'Заявка получена',
     description: 'Мы получили заявку и проверяем состав.',
     nextHint: 'Дальше подберём товары у поставщиков.',
   },
-  {
-    key: 'sourcing',
-    label: 'Подбор',
+  sourcing: {
+    label: 'Подбираем товары',
     title: 'Подбираем товары',
-    description: 'Ищем позиции у поставщиков и сверяем характеристики.',
+    description: 'Девять позиций из десяти подобраны, по последней ищем поставщика.',
     nextHint: 'Дальше пришлём предложение и счёт.',
   },
-  {
-    key: 'proposal_ready',
-    label: 'Оплата',
+  proposal_ready: {
+    label: 'Счёт готов',
     title: 'Счёт готов, ждём оплату',
-    description: 'Подобрано 9 из 10 позиций, счёт сформирован.',
+    description: 'Девять позиций подобраны, десятая не вошла в заказ — счёт на девять позиций.',
     nextHint: 'После оплаты соберём заказ и передадим в доставку.',
   },
-  {
-    key: 'paid_preparing',
-    label: 'Сборка',
+  awaiting_approval: {
+    label: 'Согласование замены',
+    title: 'Согласование замены',
+    description: 'По десятой позиции точного совпадения нет — предлагаем аналог.',
+    nextHint: 'Согласуйте замену или исключите позицию.',
+  },
+  proposal_ready_approved: {
+    label: 'Счёт готов · замена принята',
+    title: 'Счёт готов, ждём оплату',
+    description: 'Замена согласована: в заказе десять позиций, счёт перевыставлен.',
+    nextHint: 'После оплаты соберём заказ и передадим в доставку.',
+  },
+  paid_preparing: {
+    label: 'Готовим отгрузку',
     title: 'Готовим отгрузку',
     description: 'Оплата получена, собираем заказ на складе.',
     nextHint: 'Дальше передадим заказ в доставку.',
   },
-  {
-    key: 'shipped',
-    label: 'Отгружено',
+  shipped: {
+    label: 'Заказ отгружен',
     title: 'Заказ отгружен',
     description: 'Заказ передан в доставку.',
     nextHint: 'Доставка по адресу, указанному в заявке.',
   },
-];
-
-export const OFF_CHAIN_STAGES: readonly OffChainDescriptor[] = [
-  {
-    key: 'needs_clarification',
-    title: 'Нужно уточнение',
-    description: 'По одной позиции нужно ваше решение, чтобы мы продолжили подбор.',
-    nextHint: 'Ответьте на вопрос — вернёмся к подбору.',
-  },
-  {
-    key: 'cancelled',
+  cancelled: {
+    label: 'Заявка отменена',
     title: 'Заявка отменена',
     description: 'Обработка заявки остановлена.',
     nextHint: 'Если заявка нужна снова, оформите новую.',
   },
+};
+
+export const OFF_CHAIN_STAGES: readonly OffChainDescriptor[] = [
+  {
+    key: 'awaiting_approval',
+    title: STATE_TEXTS.awaiting_approval.title,
+    description: STATE_TEXTS.awaiting_approval.description,
+    nextHint: STATE_TEXTS.awaiting_approval.nextHint,
+  },
+  {
+    key: 'cancelled',
+    title: STATE_TEXTS.cancelled.title,
+    description: STATE_TEXTS.cancelled.description,
+    nextHint: STATE_TEXTS.cancelled.nextHint,
+  },
 ];
 
 export const ORDER_STAGE_KEYS: readonly OrderStageKey[] = [
-  ...ORDER_STAGES.map((stage) => stage.key),
-  ...OFF_CHAIN_STAGES.map((stage) => stage.key),
+  'received',
+  'sourcing',
+  'proposal_ready',
+  'awaiting_approval',
+  'proposal_ready_approved',
+  'paid_preparing',
+  'shipped',
+  'cancelled',
 ];
 
 /** Состояние, которое видит покупатель по умолчанию: счёт готов и ждёт оплаты. */
 export const DEFAULT_STAGE: OrderStageKey = 'proposal_ready';
+
+/** На какой шаг цепочки встаёт состояние; у отменённой заявки шага нет. */
+const CHAIN_OF: Record<OrderStageKey, ProcessingStageKey | null> = {
+  received: 'received',
+  sourcing: 'sourcing',
+  proposal_ready: 'proposal_ready',
+  proposal_ready_approved: 'proposal_ready',
+  awaiting_approval: 'sourcing',
+  paid_preparing: 'paid_preparing',
+  shipped: 'shipped',
+  cancelled: null,
+};
 
 const STAGE_INDEX = new Map<ProcessingStageKey, number>(
   ORDER_STAGES.map((stage, index) => [stage.key, index]),
@@ -106,38 +154,29 @@ export function parseOrderStage(value: string | null | undefined): OrderStageKey
   return isOrderStageKey(value) ? value : null;
 }
 
-export function isProcessingStage(key: OrderStageKey): key is ProcessingStageKey {
-  return STAGE_INDEX.has(key as ProcessingStageKey);
-}
-
 /** Позиция этапа в цепочке; для состояний вне цепочки — null. */
 export function getStageIndex(key: OrderStageKey): number | null {
-  const index = STAGE_INDEX.get(key as ProcessingStageKey);
+  const chain = CHAIN_OF[key];
 
-  return index === undefined ? null : index;
+  if (chain === null) {
+    return null;
+  }
+
+  return STAGE_INDEX.get(chain) ?? null;
 }
 
 export function getStage(key: OrderStageKey): StageDescriptor | null {
-  return ORDER_STAGES.find((stage) => stage.key === key) ?? null;
+  const chain = CHAIN_OF[key];
+
+  return ORDER_STAGES.find((stage) => stage.key === chain) ?? null;
 }
 
 export function getOffChainStage(key: OrderStageKey): OffChainDescriptor | null {
   return OFF_CHAIN_STAGES.find((stage) => stage.key === key) ?? null;
 }
 
-/** Ждём ли действия покупателя: оплату готового предложения или уточнение. */
-export function isActionRequired(key: OrderStageKey): boolean {
-  return key === 'proposal_ready' || key === 'needs_clarification';
-}
-
 export function getNextStepText(key: OrderStageKey): string {
-  const stage = getStage(key);
-
-  if (stage) {
-    return stage.nextHint;
-  }
-
-  return getOffChainStage(key)?.nextHint ?? '';
+  return STATE_TEXTS[key].nextHint;
 }
 
 export function getPaymentLabel(paymentStatus: PaymentStatus): string {
@@ -145,43 +184,24 @@ export function getPaymentLabel(paymentStatus: PaymentStatus): string {
 }
 
 export function getStateTitle(key: OrderStageKey): string {
-  return getStage(key)?.title ?? getOffChainStage(key)?.title ?? 'Статус заявки';
+  return STATE_TEXTS[key].title;
 }
 
 export function getStateDescription(key: OrderStageKey): string {
-  return getStage(key)?.description ?? getOffChainStage(key)?.description ?? '';
+  return STATE_TEXTS[key].description;
 }
 
 /** Короткая подпись состояния для демо-переключателя и служебных подписей. */
 export function getStateLabel(key: OrderStageKey): string {
-  return getStage(key)?.label ?? getOffChainStage(key)?.title ?? key;
-}
-
-/** Этапы, на которых счёт уже сформирован и доступен покупателю. */
-export const INVOICE_AVAILABLE_STAGES: readonly OrderStageKey[] = [
-  'proposal_ready',
-  'paid_preparing',
-  'shipped',
-];
-
-export function isInvoiceAvailable(key: OrderStageKey): boolean {
-  return INVOICE_AVAILABLE_STAGES.includes(key);
+  return STATE_TEXTS[key].label;
 }
 
 /**
- * Оплата — отдельная ось, но она не может противоречить этапу: на сборке
- * и отгрузке заявка оплачена по определению.
- */
-export function getPaymentStatusForStage(stage: OrderStageKey, base: PaymentStatus): PaymentStatus {
-  return stage === 'paid_preparing' || stage === 'shipped' ? 'paid' : base;
-}
-
-/**
- * Где цепочка встала на паузу. Уточнение возникает в подборе: по одной
+ * Где цепочка встала на паузу. Согласование возникает в подборе: по десятой
  * позиции нужно решение покупателя, остальные уже подобраны.
  */
 export function getPausedAt(key: OrderStageKey): ProcessingStageKey | null {
-  return key === 'needs_clarification' ? 'sourcing' : null;
+  return key === 'awaiting_approval' ? 'sourcing' : null;
 }
 
 /** Отменённая заявка цепочку не проходит: показывать её — обещать продолжение. */

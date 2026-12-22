@@ -41,6 +41,24 @@ const STATES: ExpectedState[] = [
     payment: 'Не оплачен',
   },
   {
+    key: 'awaiting_approval',
+    title: 'Согласование замены',
+    step: 'Подбор',
+    chain: true,
+    banner: 'Нужно согласовать замену',
+    invoice: false,
+    payment: 'Не оплачен',
+  },
+  {
+    key: 'proposal_ready_approved',
+    title: 'Счёт готов, ждём оплату',
+    step: 'Оплата',
+    chain: true,
+    banner: 'Нужно ваше действие',
+    invoice: true,
+    payment: 'Не оплачен',
+  },
+  {
     key: 'paid_preparing',
     title: 'Готовим отгрузку',
     step: 'Сборка',
@@ -57,15 +75,6 @@ const STATES: ExpectedState[] = [
     banner: null,
     invoice: true,
     payment: 'Оплачен',
-  },
-  {
-    key: 'needs_clarification',
-    title: 'Нужно ваше уточнение',
-    step: 'Подбор',
-    chain: true,
-    banner: 'Нужно ваше уточнение',
-    invoice: false,
-    payment: 'Не оплачен',
   },
   {
     key: 'cancelled',
@@ -111,7 +120,7 @@ test.describe('переключение состояний', () => {
 
     await page.goto('./?state=received');
     await page.getByTestId('demo-switcher').click();
-    await page.getByRole('button', { name: 'Сборка' }).click();
+    await page.getByRole('button', { name: 'Готовим отгрузку' }).click();
 
     await expect(page).toHaveURL(/\?state=paid_preparing$/);
     await expect(page.locator('li[aria-current="step"]')).toContainText('Сборка');
@@ -137,15 +146,16 @@ test.describe('переключение состояний', () => {
 });
 
 test.describe('вне цепочки', () => {
-  test('уточнение показывает паузу на подборе, а не пустую цепочку', async ({ page }) => {
-    await page.goto('./?state=needs_clarification');
+  test('согласование показывает паузу на подборе, а не пустую цепочку', async ({ page }) => {
+    await page.goto('./?state=awaiting_approval');
 
     const current = page.locator('li[aria-current="step"]');
 
     await expect(current).toContainText('Подбор');
     await expect(current).toContainText('на паузе');
     await expect(page.getByText('Получена').first()).toBeVisible();
-    await expect(page.getByRole('status')).toContainText('По одной позиции нужно ваше решение');
+    await expect(page.getByRole('status')).toContainText('Нужно согласовать замену');
+    await expect(page.getByTestId('substitution-item')).toContainText('DEMO-010');
   });
 
   test('отмена не обещает продолжения: цепочки нет, есть объяснение', async ({ page }) => {
