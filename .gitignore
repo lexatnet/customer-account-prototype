@@ -19,3 +19,4 @@ blob-report/
 .DS_Store
 .idea/
 *.swp
+*.code-workspace
