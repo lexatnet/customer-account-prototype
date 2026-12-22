@@ -6,9 +6,14 @@ import {
   ORDER_STAGES,
   getNextStepText,
   getPaymentLabel,
+  getPaymentStatusForStage,
   getStage,
   getStageIndex,
+  getStateDescription,
+  getStateLabel,
+  getStateTitle,
   isActionRequired,
+  isInvoiceAvailable,
   isProcessingStage,
   parseOrderStage,
 } from './status';
@@ -83,5 +88,31 @@ describe('оплата', () => {
   it('подписана отдельно от этапов обработки', () => {
     expect(getPaymentLabel('unpaid')).toBe('Не оплачен');
     expect(getPaymentLabel('paid')).toBe('Оплачен');
+  });
+});
+
+describe('состояние заявки в интерфейсе', () => {
+  it('у каждого состояния есть заголовок и описание', () => {
+    for (const key of ORDER_STAGE_KEYS) {
+      expect(getStateTitle(key).length).toBeGreaterThan(0);
+      expect(getStateDescription(key).length).toBeGreaterThan(0);
+      expect(getStateLabel(key).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('счёт доступен только после подбора позиций', () => {
+    expect(isInvoiceAvailable('received')).toBe(false);
+    expect(isInvoiceAvailable('sourcing')).toBe(false);
+    expect(isInvoiceAvailable('proposal_ready')).toBe(true);
+    expect(isInvoiceAvailable('paid_preparing')).toBe(true);
+    expect(isInvoiceAvailable('shipped')).toBe(true);
+    expect(isInvoiceAvailable('cancelled')).toBe(false);
+  });
+
+  it('оплата не противоречит этапу', () => {
+    expect(getPaymentStatusForStage('proposal_ready', 'unpaid')).toBe('unpaid');
+    expect(getPaymentStatusForStage('needs_clarification', 'unpaid')).toBe('unpaid');
+    expect(getPaymentStatusForStage('paid_preparing', 'unpaid')).toBe('paid');
+    expect(getPaymentStatusForStage('shipped', 'unpaid')).toBe('paid');
   });
 });

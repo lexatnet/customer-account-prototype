@@ -1,26 +1,57 @@
+import { useState } from 'react';
+
 import orderData from './data/order.json';
 import { ActionBanner } from './components/ActionBanner';
-import { ItemsTable } from './components/ItemsTable';
+import { DemoStateSwitcher } from './components/DemoStateSwitcher';
+import { InvoiceCard } from './components/InvoiceCard';
 import { ItemCards } from './components/ItemCards';
+import { ItemsTable } from './components/ItemsTable';
 import { OrderHeader } from './components/OrderHeader';
 import { PayerCard } from './components/PayerCard';
 import { PendingItems } from './components/PendingItems';
 import { StatusStepper } from './components/StatusStepper';
 import { TotalsPanel } from './components/TotalsPanel';
 import { getMatchedItems, getPendingItems, getTotals } from './domain/order';
+import {
+  DEFAULT_STAGE,
+  getPaymentStatusForStage,
+  getStateDescription,
+  getStateTitle,
+  isInvoiceAvailable,
+  parseOrderStage,
+  type OrderStageKey,
+} from './domain/status';
+import { assertOrderIntegrity } from './domain/validate';
 import { formatRub } from './lib/money';
-import { DEFAULT_STAGE, getStage } from './domain/status';
 import type { Order } from './types/order';
 
-// Загрузка и валидация данных появятся на этапе демо-состояний; пока — приведение типа.
 const order = orderData as Order;
+
+// Мок-данные проверяются на входе: расхождение сумм лучше увидеть сразу.
+assertOrderIntegrity(order);
+
 const totals = getTotals(order);
 const matchedItems = getMatchedItems(order);
 const pendingItems = getPendingItems(order);
-const stage = DEFAULT_STAGE;
-const currentStage = getStage(stage);
+
+function readStageFromUrl(): OrderStageKey {
+  return parseOrderStage(new URLSearchParams(window.location.search).get('state')) ?? DEFAULT_STAGE;
+}
 
 export default function App() {
+  const [stage, setStage] = useState<OrderStageKey>(readStageFromUrl);
+
+  function changeStage(next: OrderStageKey) {
+    setStage(next);
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('state', next);
+    window.history.replaceState(null, '', url);
+  }
+
+  const paymentStatus = getPaymentStatusForStage(stage, order.paymentStatus);
+  const invoiceAvailable = isInvoiceAvailable(stage);
+
   return (
     <div className="min-h-dvh bg-bg text-ink">
       <div className="border-b border-line bg-surface">
@@ -34,14 +65,18 @@ export default function App() {
 
       <main className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-6 pb-24 sm:px-6 sm:pt-8 md:pb-8">
         <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
-          <OrderHeader order={order} totals={totals} />
+          <OrderHeader
+            order={order}
+            totals={totals}
+            paymentStatus={paymentStatus}
+            invoiceAvailable={invoiceAvailable}
+          />
 
           <div className="mt-5 border-t border-line pt-4">
             <p className="text-sm text-ink-soft">
-              <span className="font-semibold text-ink">
-                {currentStage?.title ?? 'Статус заявки'}
-              </span>
-              {currentStage ? ` — ${currentStage.description}` : null}
+              <span className="font-semibold text-ink">{getStateTitle(stage)}</span>
+              {' — '}
+              {getStateDescription(stage)}
             </p>
             <div className="mt-4">
               <StatusStepper stage={stage} />
@@ -52,6 +87,8 @@ export default function App() {
             <ActionBanner stage={stage} />
           </div>
         </section>
+
+        <InvoiceCard invoice={order.invoice} totals={totals} stage={stage} />
 
         <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -73,9 +110,13 @@ export default function App() {
         </section>
 
         <PayerCard payer={order.payer} />
+
+        <div className="md:hidden">
+          <DemoStateSwitcher stage={stage} onChange={changeStage} variant="inline" />
+        </div>
       </main>
 
-      {/* На телефоне итог всегда на виду: список из девяти позиций длинный. */}
+      {/* На телефоне итог и счёт всегда на виду: список из девяти позиций длинный. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div>
@@ -86,8 +127,19 @@ export default function App() {
               {formatRub(totals.totalKopecks)}
             </p>
           </div>
+          {invoiceAvailable ? (
+            <a
+              href={`${import.meta.env.BASE_URL}invoice/invoice-demo.pdf`}
+              download={order.invoice.filename}
+              className="inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-white"
+            >
+              Скачать счёт
+            </a>
+          ) : null}
         </div>
       </div>
+
+      <DemoStateSwitcher stage={stage} onChange={changeStage} />
     </div>
   );
 }

@@ -143,3 +143,35 @@ export function getNextStepText(key: OrderStageKey): string {
 export function getPaymentLabel(paymentStatus: PaymentStatus): string {
   return paymentStatus === 'paid' ? 'Оплачен' : 'Не оплачен';
 }
+
+export function getStateTitle(key: OrderStageKey): string {
+  return getStage(key)?.title ?? getOffChainStage(key)?.title ?? 'Статус заявки';
+}
+
+export function getStateDescription(key: OrderStageKey): string {
+  return getStage(key)?.description ?? getOffChainStage(key)?.description ?? '';
+}
+
+/** Короткая подпись состояния для демо-переключателя и служебных подписей. */
+export function getStateLabel(key: OrderStageKey): string {
+  return getStage(key)?.label ?? getOffChainStage(key)?.title ?? key;
+}
+
+/** Этапы, на которых счёт уже сформирован и доступен покупателю. */
+export const INVOICE_AVAILABLE_STAGES: readonly OrderStageKey[] = [
+  'proposal_ready',
+  'paid_preparing',
+  'shipped',
+];
+
+export function isInvoiceAvailable(key: OrderStageKey): boolean {
+  return INVOICE_AVAILABLE_STAGES.includes(key);
+}
+
+/**
+ * Оплата — отдельная ось, но она не может противоречить этапу: на сборке
+ * и отгрузке заявка оплачена по определению.
+ */
+export function getPaymentStatusForStage(stage: OrderStageKey, base: PaymentStatus): PaymentStatus {
+  return stage === 'paid_preparing' || stage === 'shipped' ? 'paid' : base;
+}
