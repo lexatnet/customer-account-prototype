@@ -43,19 +43,14 @@ export function collectOrderProblems(order: Order): string[] {
 }
 
 function collectItemProblems(item: OrderItem): string[] {
-  if (item.quantity <= 0) {
-    return [`позиция ${item.id}: количество должно быть положительным`];
-  }
-
+  // Количество и срок поставки уже гарантированы zod-схемой контракта
+  // (contract.ts): quantity > 0 и maxDays >= minDays проверяются на границе.
+  // Здесь остаётся только то, что схема проверить не может.
   if (item.status !== 'matched') {
     return [];
   }
 
   const problems: string[] = [];
-
-  if (item.eta.maxDays < item.eta.minDays) {
-    problems.push(`позиция ${item.id}: срок поставки заканчивается раньше, чем начинается`);
-  }
 
   if (item.lineTotalKopecks !== item.unitPriceKopecks * item.quantity) {
     problems.push(`позиция ${item.id}: сумма строки не равна цене, умноженной на количество`);

@@ -27,6 +27,7 @@ import { StatusStepper } from './components/StatusStepper';
 import { TotalsPanel } from './components/TotalsPanel';
 import {
   formatMatchedOfTotal,
+  getDisplayedTotalKopecks,
   getExcludedItems,
   getMatchedItems,
   getSourcingItems,
@@ -228,7 +229,9 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
           <div>
             <p className="text-sm text-muted">{getTotalCaption(totals, stage)}</p>
             <p className="text-lg font-semibold text-ink" data-testid="sticky-total">
-              {formatRub(totals.totalKopecks)}
+              {getDisplayedTotalKopecks(totals, stage) === null
+                ? '—'
+                : formatRub(totals.totalKopecks)}
             </p>
           </div>
           {order.invoice ? (

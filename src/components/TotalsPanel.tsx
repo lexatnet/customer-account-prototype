@@ -1,4 +1,9 @@
-import { formatMatchedOfTotal, getTotalCaption, type OrderTotals } from '../domain/order';
+import {
+  formatMatchedOfTotal,
+  getDisplayedTotalKopecks,
+  getTotalCaption,
+  type OrderTotals,
+} from '../domain/order';
 import type { OrderStageKey } from '../domain/status';
 import { formatRub } from '../lib/money';
 import { formatPositions } from '../lib/plural';
@@ -66,7 +71,7 @@ export function TotalsPanel({ totals, stage }: TotalsPanelProps) {
           className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
           data-testid="order-total"
         >
-          {formatRub(totals.totalKopecks)}
+          {getDisplayedTotalKopecks(totals, stage) === null ? '—' : formatRub(totals.totalKopecks)}
         </p>
       </div>
     </div>

@@ -35,7 +35,7 @@ export function ItemCards({ items }: ItemCardsProps) {
                 {item.quantity} {item.unit}
               </p>
               <p className="whitespace-nowrap text-muted">
-                {formatRubExact(item.unitPriceKopecks)} / шт.
+                {formatRubExact(item.unitPriceKopecks)} / {item.unit}
               </p>
             </div>
             <div className="text-right">

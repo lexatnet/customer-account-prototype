@@ -81,24 +81,6 @@ describe('связность заявки', () => {
     expect(collectOrderProblems(order).join('\n')).toMatch(/сумма строки не равна/);
   });
 
-  it('ловит перевёрнутый срок поставки', () => {
-    const order = makeOrder();
-    firstMatched(order).eta = { minDays: 5, maxDays: 2 };
-
-    expect(collectOrderProblems(order).join('\n')).toMatch(/срок поставки/);
-  });
-
-  it('ловит неположительное количество', () => {
-    const order = makeOrder();
-    const item = order.items[1];
-
-    if (item) {
-      item.quantity = 0;
-    }
-
-    expect(collectOrderProblems(order).join('\n')).toMatch(/количество должно быть положительным/);
-  });
-
   it('ловит повторяющиеся номера позиций', () => {
     const order = makeOrder();
     const item = order.items[1];

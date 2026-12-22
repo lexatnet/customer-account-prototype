@@ -285,7 +285,8 @@ test.describe('семантика подбора, суммы и следующе
     await expect(pending).not.toContainText('Подбираем товар');
     await expect(page.getByTestId('totals-note')).toContainText('Подбор ещё не начался');
     await expect(page.getByTestId('total-caption')).toContainText('Сумма пока не сформирована');
-    await expect(page.getByTestId('order-total')).toContainText('0');
+    await expect(page.getByTestId('order-total')).toContainText('—');
+    await expect(page.getByTestId('order-total')).not.toContainText('0 ₽');
     await expect(page.getByTestId('next-step')).toContainText('подберём товары');
     await expect(page.getByTestId('invoice-download')).toHaveCount(0);
   });

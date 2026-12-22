@@ -25,8 +25,8 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${base}${path.replace(/^\/+/, '')}`;
 }
 
-/** Код из тела ошибки сервера, если он там есть и известен контракту. */
-function codeFromBody(body: unknown): ApiErrorCode | null {
+/** Код и человекочитаемый текст из тела ошибки сервера, если тело по контракту. */
+function errorFromBody(body: unknown): { code: ApiErrorCode; message: string } | null {
   const parsed = apiErrorBodySchema.safeParse(body);
 
   if (!parsed.success) {
@@ -35,7 +35,9 @@ function codeFromBody(body: unknown): ApiErrorCode | null {
 
   const code = parsed.data.error.code;
 
-  return KNOWN_ERROR_CODES.includes(code as ApiErrorCode) ? (code as ApiErrorCode) : null;
+  return KNOWN_ERROR_CODES.includes(code as ApiErrorCode)
+    ? { code: code as ApiErrorCode, message: parsed.data.error.message }
+    : null;
 }
 
 export function createHttpTransport({
@@ -64,12 +66,15 @@ export function createHttpTransport({
         const body: unknown = await response.json().catch(() => undefined);
 
         if (!response.ok) {
-          const serverCode = codeFromBody(body);
+          const serverError = errorFromBody(body);
 
           throw new ApiError({
-            code: serverCode ?? (response.status === 404 ? 'order_not_found' : 'internal'),
+            code: serverError?.code ?? (response.status === 404 ? 'order_not_found' : 'internal'),
+            // Показываем текст сервера: он адресован пользователю, машинный
+            // код ошибки он всё равно не разберёт.
             message:
-              serverCode ?? `Сервер ответил ${response.status} ${response.statusText}`.trim(),
+              serverError?.message ??
+              `Сервер ответил ${response.status} ${response.statusText}`.trim(),
             status: response.status,
           });
         }

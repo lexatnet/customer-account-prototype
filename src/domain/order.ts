@@ -86,6 +86,22 @@ export function getTotalCaption(totals: OrderTotals, stage: OrderStageKey | null
   return `Итого по ${formatMatchedOfTotal(totals.matchedCount, totals.totalCount)}`;
 }
 
+/**
+ * Числовое значение для вывода рядом с подписью суммы. У полученной заявки
+ * суммы ещё нет: null означает «вывести пустую величину», а не «0 ₽»,
+ * который читается как честный ноль.
+ */
+export function getDisplayedTotalKopecks(
+  totals: OrderTotals,
+  stage: OrderStageKey | null,
+): number | null {
+  if (stage === 'received') {
+    return null;
+  }
+
+  return totals.totalKopecks;
+}
+
 /** Короткая подпись позиции: «Тройник DN160/110 45°, 4 шт.». */
 export function describeItem(item: OrderItem): string {
   return `${item.clientName}, ${item.quantity} ${item.unit}`;

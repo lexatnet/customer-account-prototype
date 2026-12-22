@@ -8,7 +8,8 @@ interface OrderErrorProps {
 /**
  * Ошибка запроса — отдельное состояние, а не пустая страница: покупатель
  * должен понимать, что случилось, и иметь кнопку, которая это исправит.
- * Код ошибки показываем мелким текстом — он нужен поддержке, не покупателю.
+ * Детали ответа сервера — диагностика для поддержки, поэтому уходят в консоль,
+ * а не в интерфейс: пути zod-полей ничего не говорят покупателю.
  */
 const ERROR_TEXT: Record<string, { title: string; hint: string }> = {
   order_not_found: {
@@ -34,6 +35,11 @@ const ERROR_TEXT: Record<string, { title: string; hint: string }> = {
 };
 
 export function OrderError({ error, onRetry }: OrderErrorProps) {
+  if (error.issues && error.issues.length > 0) {
+    // Диагностика не по контракту — для поддержки в консоли, покупателю не показываем.
+    console.error(`Ответ сервера не по контракту (${error.code}):`, error.issues);
+  }
+
   const text = ERROR_TEXT[error.code] ?? {
     title: 'Не удалось загрузить заявку',
     hint: 'Попробуйте ещё раз.',
@@ -47,14 +53,6 @@ export function OrderError({ error, onRetry }: OrderErrorProps) {
     >
       <h2 className="text-lg font-semibold text-ink">{text.title}</h2>
       <p className="mt-1 max-w-md text-sm text-ink-soft">{text.hint}</p>
-
-      {error.issues && error.issues.length > 0 ? (
-        <ul className="mt-3 space-y-1 text-xs text-muted">
-          {error.issues.map((issue) => (
-            <li key={issue}>{issue}</li>
-          ))}
-        </ul>
-      ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
