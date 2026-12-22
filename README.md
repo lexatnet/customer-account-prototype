@@ -260,6 +260,11 @@ pnpm preview      # просмотр собранной версии
 PLAYWRIGHT_BASE_URL=https://lexatnet.github.io/customer-account-prototype/ pnpm e2e
 ```
 
+В CI тот же набор выполняет `.github/workflows/ci.yml`: install, typecheck,
+lint, format:check, unit, build, установка Chromium и e2e. Workflow запускается
+на pull request и вручную; `deploy.yml` вызывает его как job `quality` до
+сборки Pages, поэтому в `master` не уезжает сборка без зелёных проверок.
+
 ## Публикация
 
 Хостинг — GitHub Pages (HTTPS, без входа в аккаунт для зрителя, бесплатно).
@@ -271,7 +276,8 @@ PLAYWRIGHT_BASE_URL=https://lexatnet.github.io/customer-account-prototype/ pnpm 
    `git remote add github git@github.com:lexatnet/customer-account-prototype.git`.
 2. В настройках репозитория: Settings → Pages → Source: **GitHub Actions**.
 3. `git push -u github master` — workflow `.github/workflows/deploy.yml`
-   собирает проект и публикует `dist`: install → build → configure-pages →
+   сначала выполняет job `quality` (тот же CI), затем собирает проект и
+   публикует `dist`: quality → install → build → configure-pages →
    upload-pages-artifact → deploy-pages.
 4. Подкаталог Pages задаётся сборкой, а не кодом: workflow передаёт
    `BASE_PATH=/${{ github.event.repository.name }}/`, `vite.config.ts` читает его
@@ -294,13 +300,13 @@ GitHub Pages — площадка для проверки ссылкой. Ряд
 чтобы тот же прототип поднялся на обычном сервере с Docker: сборка статики
 и отдача разделены, Node в рантайме не нужен.
 
-| Файл                      | Назначение                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| `Dockerfile`              | multi-stage: `node:22-alpine` собирает `dist`, `nginx:1.29-alpine` его отдаёт |
-| `nginx.conf`              | SPA-фолбэк, кэш по типам файлов, gzip, заголовки безопасности, `/healthz`     |
-| `docker-compose.yml`      | один сервис, `restart: unless-stopped`, healthcheck, порт только на localhost |
-| `.dockerignore`           | в контекст сборки не едут `node_modules`, `dist`, `.git`, спеки, `.plans`     |
-| `scripts/deploy-image.sh` | образ с тегом-SHA, архив и sha256 для переноса                                |
+| Файл                      | Назначение                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Dockerfile`              | multi-stage: `node:22-alpine` собирает `dist`, `nginx:1.29-alpine` его отдаёт                  |
+| `nginx.conf`              | SPA-фолбэк, кэш по типам файлов, gzip, заголовки безопасности, `/healthz`                      |
+| `docker-compose.yml`      | образ `customer-account-prototype:${IMAGE_TAG:-latest}`, healthcheck, порт только на localhost |
+| `.dockerignore`           | в контекст сборки не едут `node_modules`, `dist`, `.git`, спеки, `.plans`                      |
+| `scripts/deploy-image.sh` | образ с тегом-SHA, архив и sha256 для переноса                                                 |
 
 Собрать и поднять локально — те же команды, что на сервере:
 
@@ -313,22 +319,28 @@ docker compose ps                # Up (healthy)
 `text/html`; `/orders/42/deep` → 200 (фолбэк на `index.html`); ответы API → 200
 `application/json`; оба счёта → 200 `application/pdf` (37 985 и 38 159 Б);
 `/assets/index-*.js` → `Cache-Control: max-age=31536000`; `index.html` и данные →
-`no-cache`; JS приходит сжатым (345 708 → 121 016 Б); выдуманный `/assets/nope.js`
+`no-cache`; JS приходит сжатым (347 618 → 121 673 Б); выдуманный `/assets/nope.js`
 → 404.
 
-Перенос на сервер — образ, а не исходники:
+Перенос на сервер — образ, а не исходники. Тег — полный SHA коммита; `latest`
+остаётся только для локальной сборки и не используется при выкатке:
 
 ```bash
-scripts/deploy-image.sh          # тег = SHA коммита, tar + sha256, готовые команды
+scripts/deploy-image.sh          # тег = SHA коммита, tar + sha256, IMAGE_TAG и команды
 docker load -i ".tmp/customer-account-prototype-$(git rev-parse HEAD).tar"
-docker compose up -d             # на сервере, рядом с compose из репозитория
+IMAGE_TAG="$(git rev-parse HEAD)" docker compose up -d --no-build
 ```
 
 Почему тег по SHA коммита: по `docker images` видно, какая версия развёрнута,
-а откат — это `up -d` с прежним тегом, без пересборки. TLS и домен — дело
-внешнего обратного прокси (nginx, Caddy или Traefik перед контейнером);
-приложение слушает HTTP на 80 внутри контейнера и не знает о сертификатах.
-Сборка под подкаталог — `docker build --build-arg BASE_PATH=/account/ .`.
+а откат — это `up -d --no-build` с прежним тегом, без пересборки:
+
+```bash
+IMAGE_TAG="$(git rev-parse HEAD~1)" docker compose up -d --no-build
+```
+
+TLS и домен — дело внешнего обратного прокси (nginx, Caddy или Traefik перед
+контейнером); приложение слушает HTTP на 80 внутри контейнера и не знает о
+сертификатах. Сборка под подкаталог — `docker build --build-arg BASE_PATH=/account/ .`.
 
 ## Контракт API v1
 
