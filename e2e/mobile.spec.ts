@@ -30,6 +30,18 @@ test.describe('телефон', () => {
     expect(metrics.minFontSize).toBeGreaterThanOrEqual(14);
   });
 
+  test('на 360 px нет горизонтальной прокрутки', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('./');
+
+    const metrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+  });
+
   test('итог и счёт доступны без прокрутки до конца', async ({ page }) => {
     await page.goto('./');
 

@@ -36,7 +36,7 @@ docker compose -f docker-compose.yml ps
 ```
 
 Ожидаемо: дерево чистое, local и remote совпадают, страница `200
-text/html`, PDF `200 application/pdf` 37 985 Б, health `200`, контейнер
+text/html`, PDF `200 application/pdf` 37 977 Б, health `200`, контейнер
 `Up (healthy)`. Если local и remote разошлись, сначала выясните, какой
 коммит опубликован, а не правьте код.
 
@@ -128,13 +128,14 @@ ssh -t "$DEPLOY_USER@$DEPLOY_HOST" \
 На сервере, в каталоге compose:
 
 ```bash
-IMAGE_TAG="$(git rev-parse HEAD)" docker compose up -d --no-build
+IMAGE_TAG=ПОЛНЫЙ_SHA docker compose up -d --no-build
 docker compose ps
 docker compose exec web wget -q -O /dev/null http://127.0.0.1/healthz
 ```
 
+`ПОЛНЫЙ_SHA` — тег из имени архива: на сервере нет ни репозитория, ни git.
 `latest` при выкатке не используется: по `docker images` должно быть видно
-`customer-account-prototype:$(git rev-parse HEAD)`, а не «какой-то latest». Если тег
+`customer-account-prototype:ПОЛНЫЙ_SHA`, а не «какой-то latest». Если тег
 не совпадает с коммитом, выкатка не считается выполненной.
 
 Проверка снаружи (подставьте свой домен/порт):
@@ -196,14 +197,14 @@ git push github master
 
 ## 5. Здоровье и метрики
 
-| Проверка                         | Ожидание                                  | Что значит отклонение          |
-| -------------------------------- | ----------------------------------------- | ------------------------------ |
-| `GET /healthz`                   | `200 ok`, `text/plain`                    | nginx жив, но не проверяет API |
-| `GET /`                          | `200 text/html`, h1 «Заявка №853933»      | страница или сборка            |
-| `GET /api/v1/orders/853933.json` | `200 application/json`, `data.items` — 10 | мок/путь/base                  |
-| `GET /invoice/invoice-demo.pdf`  | `200 application/pdf`, 37 985 Б           | PDF/путь/кэш                   |
-| `docker compose ps`              | `Up (healthy)`                            | контейнер или healthcheck      |
-| Actions `quality`                | success                                   | типы/линт/тесты/e2e            |
+| Проверка                         | Ожидание                                  | Что значит отклонение     |
+| -------------------------------- | ----------------------------------------- | ------------------------- |
+| `GET /healthz`                   | `200 ok`, `text/plain`                    | nginx жив                 |
+| `GET /`                          | `200 text/html`, h1 «Заявка №853933»      | страница или сборка       |
+| `GET /api/v1/orders/853933.json` | `200 application/json`, `data.items` — 10 | мок/путь/base             |
+| `GET /invoice/invoice-demo.pdf`  | `200 application/pdf`, 37 977 Б           | PDF/путь/кэш              |
+| `docker compose ps`              | `Up (healthy)`                            | контейнер или healthcheck |
+| Actions `quality`                | success                                   | типы/линт/тесты/e2e       |
 
 В контейнере healthcheck настроен на `wget http://127.0.0.1/healthz`
 (интервал 30 с, таймаут 3 с, 3 попытки, start period 5 с). Если health
