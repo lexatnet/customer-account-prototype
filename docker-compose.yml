@@ -1,0 +1,20 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        # Приложение в корне домена. За nginx-прокси с подкаталогом
+        # передаётся BASE_PATH=/account/ и тот же префикс в location.
+        BASE_PATH: /
+    image: customer-account-prototype:latest
+    container_name: customer-account-prototype
+    restart: unless-stopped
+    ports:
+      # Снаружи порт слушает хостовый nginx с TLS, контейнер — только localhost.
+      - '127.0.0.1:8080:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/healthz']
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

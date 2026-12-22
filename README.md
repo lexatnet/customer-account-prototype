@@ -265,6 +265,48 @@ PLAYWRIGHT_BASE_URL=https://lexatnet.github.io/customer-account-prototype/ pnpm 
 
 Пересборка без push: вкладка Actions → Deploy to GitHub Pages → Run workflow.
 
+### Артефакт для развёртывания на сервере
+
+GitHub Pages — площадка для проверки ссылкой. Рядом в репозитории лежит всё,
+чтобы тот же прототип поднялся на обычном сервере с Docker: сборка статики
+и отдача разделены, Node в рантайме не нужен.
+
+| Файл                      | Назначение                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `Dockerfile`              | multi-stage: `node:22-alpine` собирает `dist`, `nginx:1.29-alpine` его отдаёт |
+| `nginx.conf`              | SPA-фолбэк, кэш по типам файлов, gzip, заголовки безопасности, `/healthz`     |
+| `docker-compose.yml`      | один сервис, `restart: unless-stopped`, healthcheck, порт только на localhost |
+| `.dockerignore`           | в контекст сборки не едут `node_modules`, `dist`, `.git`, спеки, `.plans`     |
+| `scripts/deploy-image.sh` | образ с тегом-SHA, архив и sha256 для переноса                                |
+
+Собрать и поднять локально — те же команды, что на сервере:
+
+```bash
+docker compose up -d --build     # http://127.0.0.1:8080, healthcheck /healthz
+docker compose ps                # Up (healthy)
+```
+
+Проверено на собранном образе: 62,7 МБ, контейнер занимает 10,4 МиБ; `/` → 200
+`text/html`; `/orders/42/deep` → 200 (фолбэк на `index.html`); ответы API → 200
+`application/json`; оба счёта → 200 `application/pdf` (79 481 и 38 159 Б);
+`/assets/index-*.js` → `Cache-Control: max-age=31536000`; `index.html` и данные →
+`no-cache`; JS приходит сжатым (345 708 → 121 016 Б); выдуманный `/assets/nope.js`
+→ 404.
+
+Перенос на сервер — образ, а не исходники:
+
+```bash
+scripts/deploy-image.sh          # тег = SHA коммита, tar + sha256, готовые команды
+docker load -i ".tmp/customer-account-prototype-$(git rev-parse --short=12 HEAD).tar"
+docker compose up -d             # на сервере, рядом с compose из репозитория
+```
+
+Почему тег по SHA коммита: по `docker images` видно, какая версия развёрнута,
+а откат — это `up -d` с прежним тегом, без пересборки. TLS и домен — дело
+внешнего обратного прокси (nginx, Caddy или Traefik перед контейнером);
+приложение слушает HTTP на 80 внутри контейнера и не знает о сертификатах.
+Сборка под подкаталог — `docker build --build-arg BASE_PATH=/account/ .`.
+
 ## Контракт API v1
 
 Данные задания — не контракт: в них нет состояния заявки и оплаты,
