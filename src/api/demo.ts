@@ -31,3 +31,50 @@ export function demoOrderPath(number: string, state: DemoStateKey): string {
 
   return `api/v1/orders/${number}${suffix}.json`;
 }
+
+/**
+ * Демо-режимы сети: на статике трудно показать загрузку и ошибку, а без них
+ * не видно, что страница умеет себя вести. `?api=slow` — ответ через 1,2 с,
+ * `?api=fail` — запрос падает как при обрыве связи.
+ */
+export type DemoNetworkMode = 'normal' | 'slow' | 'fail';
+
+export function parseDemoNetworkMode(value: string | null | undefined): DemoNetworkMode {
+  return value === 'slow' || value === 'fail' ? value : 'normal';
+}
+
+function abortableSleep(ms: number, signal: AbortSignal | null | undefined): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(new DOMException('Отменено', 'AbortError'));
+      },
+      { once: true },
+    );
+  });
+}
+
+/** Обёртка над `fetch` для демо: не трогает ни транспорт, ни тесты. */
+export function withDemoNetwork(
+  mode: DemoNetworkMode,
+  baseFetch: typeof fetch,
+  delayMs = 1200,
+): typeof fetch {
+  if (mode === 'normal') {
+    return baseFetch;
+  }
+
+  return async (input, init) => {
+    if (mode === 'fail') {
+      throw new TypeError('Failed to fetch');
+    }
+
+    await abortableSleep(delayMs, init?.signal);
+
+    return baseFetch(input, init);
+  };
+}

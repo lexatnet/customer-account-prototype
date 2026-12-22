@@ -153,8 +153,16 @@ export const apiErrorBodySchema = z.object({
 
 export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;
 
-export type ApiErrorCode =
-  'order_not_found' | 'internal' | 'invalid_response' | 'network' | 'timeout';
+/** Коды ошибок контракта: транспорт и парсер используют только их. */
+export const KNOWN_ERROR_CODES = [
+  'order_not_found',
+  'internal',
+  'invalid_response',
+  'network',
+  'timeout',
+] as const;
+
+export type ApiErrorCode = (typeof KNOWN_ERROR_CODES)[number];
 
 export interface ApiErrorInit {
   code: ApiErrorCode;
