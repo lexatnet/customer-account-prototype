@@ -37,6 +37,11 @@ export function TotalsPanel({ totals, stage }: TotalsPanelProps) {
             {totals.substitutionCount > 1
               ? 'Замены не входят в итог, пока вы их не согласуете.'
               : 'Замена не входит в итог, пока вы её не согласуете.'}
+            {totals.excludedCount > 0
+              ? ` ${formatPositions(totals.excludedCount)} уже ${
+                  totals.excludedCount === 1 ? 'исключена' : 'исключены'
+                }: товар и замена не найдены.`
+              : ''}
           </p>
         ) : totals.excludedCount > 0 ? (
           <p>

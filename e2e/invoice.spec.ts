@@ -5,6 +5,8 @@ import { expect, test } from '@playwright/test';
 
 const PDF_BYTES = 37_977;
 const APPROVED_PDF_BYTES = 38_159;
+const MIXED_APPROVED_PDF_BYTES = 38_442;
+const MIXED_DECLINED_PDF_BYTES = 38_008;
 
 const SOURCE_ITEMS = (
   JSON.parse(readFileSync('materials/order.json', 'utf8')) as { items: Array<{ id: number }> }
@@ -62,6 +64,21 @@ test.describe('счёт', () => {
     expect(body.subarray(0, 4).toString('latin1')).toBe('%PDF');
   });
 
+  test('счета смешанных веток отдаются как PDF с точным размером', async ({ request, baseURL }) => {
+    for (const { name, bytes } of [
+      { name: 'invoice-demo-mixed-approved.pdf', bytes: MIXED_APPROVED_PDF_BYTES },
+      { name: 'invoice-demo-mixed-declined.pdf', bytes: MIXED_DECLINED_PDF_BYTES },
+    ]) {
+      const response = await request.get(new URL(`invoice/${name}`, baseURL).href);
+      const body = await response.body();
+
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toContain('application/pdf');
+      expect(body.length).toBe(bytes);
+      expect(body.subarray(0, 4).toString('latin1')).toBe('%PDF');
+    }
+  });
+
   test('согласованный вариант скачивает счёт с заменой', async ({ page }) => {
     await page.goto('./?state=proposal_ready_approved');
 
@@ -73,6 +90,19 @@ test.describe('счёт', () => {
     expect(download.suggestedFilename()).toBe('invoice-demo-approved.pdf');
     expect(await download.failure()).toBeNull();
     expect(statSync((await download.path()) as string).size).toBe(APPROVED_PDF_BYTES);
+  });
+
+  test('смешанный вариант скачивает счёт на девять позиций', async ({ page }) => {
+    await page.goto('./?state=proposal_ready_mixed_approved');
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('invoice-download').click(),
+    ]);
+
+    expect(download.suggestedFilename()).toBe('invoice-demo-mixed-approved.pdf');
+    expect(await download.failure()).toBeNull();
+    expect(statSync((await download.path()) as string).size).toBe(MIXED_APPROVED_PDF_BYTES);
   });
 
   test('финальный счёт не обещает продолжающийся подбор', async ({ request, baseURL }) => {
@@ -115,6 +145,18 @@ test.describe('счёт', () => {
         subtitle: /в заказе (\d+) позиц/,
         rows: 10,
         clause: 'замена согласована',
+      },
+      {
+        name: 'invoice-demo-mixed-approved.pdf',
+        subtitle: /в заказе (\d+) позиц/,
+        rows: 9,
+        clause: `позиция ${excludedId - 1} не вошла в заказ`,
+      },
+      {
+        name: 'invoice-demo-mixed-declined.pdf',
+        subtitle: /· (\d+) позиц/,
+        rows: 8,
+        clause: 'покупатель отказался от замены',
       },
     ]) {
       const response = await request.get(new URL(`invoice/${name}`, baseURL).href);

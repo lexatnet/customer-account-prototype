@@ -9,8 +9,11 @@ export const DEMO_STATE_KEYS = [
   'received',
   'sourcing',
   'awaiting_approval',
+  'awaiting_approval_mixed',
   'proposal_ready',
   'proposal_ready_approved',
+  'proposal_ready_mixed_approved',
+  'proposal_ready_mixed_declined',
   'paid_preparing',
   'shipped',
   'cancelled',
@@ -32,17 +35,45 @@ export const DEMO_STATE_GROUPS: ReadonlyArray<{
   keys: readonly DemoStateKey[];
 }> = [
   { title: 'В работе', keys: ['received', 'sourcing'] },
-  { title: 'Согласование', keys: ['awaiting_approval'] },
+  { title: 'Согласование', keys: ['awaiting_approval', 'awaiting_approval_mixed'] },
   {
     title: 'Предложение',
-    keys: ['proposal_ready', 'proposal_ready_approved', 'proposal_ready_declined'],
+    keys: [
+      'proposal_ready',
+      'proposal_ready_approved',
+      'proposal_ready_mixed_approved',
+      'proposal_ready_mixed_declined',
+      'proposal_ready_declined',
+    ],
   },
   { title: 'Завершено', keys: ['paid_preparing', 'shipped', 'cancelled'] },
 ];
 
-/** Этап заявки для демо-ключа: у отказа от замены он тот же, что у счёта. */
+/** У демо-ключей вне контракта этап берётся из ближайшего настоящего состояния. */
+const DEMO_STAGE_FALLBACK: Partial<Record<DemoStateKey, OrderStageKey>> = {
+  awaiting_approval_mixed: 'awaiting_approval',
+  proposal_ready_declined: 'proposal_ready',
+  proposal_ready_mixed_approved: 'proposal_ready',
+  proposal_ready_mixed_declined: 'proposal_ready',
+};
+
+/** Этап заявки для демо-ключа: у смешанных веток он тот же, что у родителя. */
 export function demoStateStageKey(state: DemoStateKey): OrderStageKey {
-  return state === 'proposal_ready_declined' ? 'proposal_ready' : state;
+  return DEMO_STAGE_FALLBACK[state] ?? (state as OrderStageKey);
+}
+
+/** Куда ведёт решение по замене: у смешанного согласования свои счета. */
+export function demoDecisionState(
+  state: DemoStateKey,
+  decision: 'approve' | 'exclude',
+): DemoStateKey {
+  const mixed = state === 'awaiting_approval_mixed';
+
+  if (decision === 'approve') {
+    return mixed ? 'proposal_ready_mixed_approved' : 'proposal_ready_approved';
+  }
+
+  return mixed ? 'proposal_ready_mixed_declined' : 'proposal_ready_declined';
 }
 
 export const DEFAULT_DEMO_STATE: DemoStateKey = 'proposal_ready';

@@ -50,7 +50,34 @@ const STATES: ExpectedState[] = [
     payment: 'Не оплачен',
   },
   {
+    key: 'awaiting_approval_mixed',
+    title: 'Согласование замены',
+    step: 'Подбор',
+    chain: true,
+    banner: 'Нужно согласовать замену',
+    invoice: false,
+    payment: 'Не оплачен',
+  },
+  {
     key: 'proposal_ready_approved',
+    title: 'Счёт готов, ждём оплату',
+    step: 'Оплата',
+    chain: true,
+    banner: 'Нужно ваше действие',
+    invoice: true,
+    payment: 'Не оплачен',
+  },
+  {
+    key: 'proposal_ready_mixed_approved',
+    title: 'Счёт готов, ждём оплату',
+    step: 'Оплата',
+    chain: true,
+    banner: 'Нужно ваше действие',
+    invoice: true,
+    payment: 'Не оплачен',
+  },
+  {
+    key: 'proposal_ready_mixed_declined',
     title: 'Счёт готов, ждём оплату',
     step: 'Оплата',
     chain: true,
@@ -197,16 +224,19 @@ test.describe('переключение состояний', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
-  test('все девять состояний и четыре группы сохранены', async ({ page, isMobile }) => {
+  test('все двенадцать состояний и четыре группы сохранены', async ({ page, isMobile }) => {
     await page.goto('./?state=received');
 
     const select = isMobile ? page.locator('#demo-state') : page.getByTestId('demo-switcher');
 
-    await expect(select.locator('option')).toHaveCount(9);
+    await expect(select.locator('option')).toHaveCount(12);
     await expect(select.locator('optgroup')).toHaveCount(4);
     await expect(select.locator('optgroup').first()).toHaveAttribute('label', 'В работе');
     await expect(select.locator('option[value="proposal_ready_approved"]')).toHaveCount(1);
     await expect(select.locator('option[value="proposal_ready_declined"]')).toHaveCount(1);
+    await expect(select.locator('option[value="awaiting_approval_mixed"]')).toHaveCount(1);
+    await expect(select.locator('option[value="proposal_ready_mixed_approved"]')).toHaveCount(1);
+    await expect(select.locator('option[value="proposal_ready_mixed_declined"]')).toHaveCount(1);
   });
 
   test('ссылка «Снимок из задания» ведёт в sourcing', async ({ page, isMobile }) => {
@@ -305,6 +335,11 @@ test.describe('семантика подбора, суммы и следующе
       'По 1 позиции точного совпадения нет — предлагаем аналог.',
     );
 
+    await page.goto('./?state=awaiting_approval_mixed');
+    await expect(description).toHaveText(
+      'По 1 позиции точного совпадения нет — предлагаем аналог. По 1 позиции товар и замену подобрать не удалось — она не войдёт в заказ.',
+    );
+
     await page.goto('./?state=proposal_ready_approved');
     await expect(description).toHaveText(
       'Замена согласована: в заказе 10 позиций, счёт перевыставлен.',
@@ -316,6 +351,7 @@ test.describe('семантика подбора, суммы и следующе
       'sourcing',
       'proposal_ready',
       'awaiting_approval',
+      'awaiting_approval_mixed',
       'proposal_ready_approved',
     ]) {
       await page.goto(`./?state=${state}`);
@@ -381,6 +417,61 @@ test.describe('вне цепочки', () => {
     await expect(page.getByTestId('excluded-items')).toContainText('Тройник DN160/110 45°');
     await expect(page.getByTestId('excluded-items')).toContainText('вы отказались от замены');
     await expect(page.getByTestId('invoice-card')).toContainText('DEMO-853933');
+  });
+
+  test('смешанное согласование: исключённая позиция уже видна, замена ещё ждёт решения', async ({
+    page,
+  }) => {
+    await page.goto('./?state=awaiting_approval_mixed');
+
+    await expect(page.getByTestId('state-description')).toHaveText(
+      'По 1 позиции точного совпадения нет — предлагаем аналог. По 1 позиции товар и замену подобрать не удалось — она не войдёт в заказ.',
+    );
+    await expect(page.getByRole('status')).toContainText('Нужно согласовать замену');
+    await expect(page.getByTestId('excluded-items')).toContainText('Клапан обратный DN110');
+    await expect(page.getByTestId('excluded-items')).toContainText(
+      'не удалось подобрать товар и замену',
+    );
+    await expect(page.getByTestId('substitution-item')).toContainText('DEMO-010');
+    await expect(page.getByTestId('approve-substitution')).toBeVisible();
+    await expect(page.getByTestId('exclude-substitution')).toBeVisible();
+    await expect(page.getByTestId('totals-note')).toContainText(
+      'Замена не входит в итог, пока вы её не согласуете. 1 позиция уже исключена: товар и замена не найдены.',
+    );
+    await expect(page.getByTestId('invoice-download')).toHaveCount(0);
+    await expect(page.getByTestId('order-total')).toContainText('114 544');
+  });
+
+  test('смешанное согласование: принятая замена оставляет девятую позицию исключённой', async ({
+    page,
+  }) => {
+    await page.goto('./?state=awaiting_approval_mixed');
+
+    await page.getByTestId('approve-substitution').click();
+
+    await expect(page).toHaveURL(/state=proposal_ready_mixed_approved/);
+    await expect(page.getByTestId('order-total')).toContainText('131 744');
+    await expect(page.getByTestId('items-table').locator('tbody tr')).toHaveCount(9);
+    await expect(page.getByTestId('excluded-items')).toContainText('Клапан обратный DN110');
+    await expect(page.getByTestId('invoice-card')).toContainText('DEMO-853933-3');
+    await expect(page.getByTestId('approval-panel')).toHaveCount(0);
+  });
+
+  test('смешанное согласование: отказ оставляет две причины исключения', async ({ page }) => {
+    await page.goto('./?state=awaiting_approval_mixed');
+
+    await page.getByTestId('exclude-substitution').click();
+
+    await expect(page).toHaveURL(/state=proposal_ready_mixed_declined/);
+    await expect(page.getByTestId('order-total')).toContainText('114 544');
+    await expect(page.getByTestId('items-table').locator('tbody tr')).toHaveCount(8);
+    await expect(page.getByTestId('excluded-items')).toContainText('Клапан обратный DN110');
+    await expect(page.getByTestId('excluded-items')).toContainText(
+      'не удалось подобрать товар и замену',
+    );
+    await expect(page.getByTestId('excluded-items')).toContainText('Тройник DN160/110 45°');
+    await expect(page.getByTestId('excluded-items')).toContainText('вы отказались от замены');
+    await expect(page.getByTestId('invoice-card')).toContainText('DEMO-853933-4');
   });
 
   test('ненайденный аналог и отказ покупателя — разные причины исключения', async ({ page }) => {

@@ -17,7 +17,11 @@ import { join } from 'node:path';
 import {
   APPROVED_AMOUNT,
   BASE_AMOUNT,
+  EXCLUDED_BEFORE_APPROVAL_ITEM_ID,
+  INVOICE_AMOUNTS,
   INVOICES,
+  MIXED_APPROVED_AMOUNT,
+  MIXED_DECLINED_AMOUNT,
   ROOT,
   SOURCE,
   SUBSTITUTION_ITEM_ID,
@@ -61,6 +65,18 @@ const STATES = [
     payment: 'unpaid',
     action: 'approve',
   },
+  // До согласования уже видно, что девятую позицию подобрать не удалось:
+  // она исключена, а по десятой всё ещё ждём решения по замене.
+  {
+    key: 'awaiting_approval_mixed',
+    statusKey: 'awaiting_approval',
+    matched: 8,
+    tenth: 'substitution',
+    excludedBeforeApproval: EXCLUDED_BEFORE_APPROVAL_ITEM_ID,
+    invoice: null,
+    payment: 'unpaid',
+    action: 'approve',
+  },
   // Товар и замену по десятой позиции подобрать не удалось: она не вошла в
   // заказ, счёт на девять позиций.
   {
@@ -77,6 +93,29 @@ const STATES = [
     matched: 9,
     tenth: 'matched',
     invoice: 'approved',
+    payment: 'unpaid',
+    action: 'pay',
+  },
+  // Смешанный случай, замена согласована: девять позиций в заказе, девятой нет,
+  // счёт на 131 744 ₽.
+  {
+    key: 'proposal_ready_mixed_approved',
+    statusKey: 'proposal_ready',
+    matched: 8,
+    tenth: 'matched',
+    excludedBeforeApproval: EXCLUDED_BEFORE_APPROVAL_ITEM_ID,
+    invoice: 'mixedApproved',
+    payment: 'unpaid',
+    action: 'pay',
+  },
+  // Смешанный случай, от замены отказались: восемь позиций, счёт на 114 544 ₽.
+  {
+    key: 'proposal_ready_mixed_declined',
+    statusKey: 'proposal_ready',
+    matched: 8,
+    tenth: 'declined',
+    excludedBeforeApproval: EXCLUDED_BEFORE_APPROVAL_ITEM_ID,
+    invoice: 'mixedDeclined',
     payment: 'unpaid',
     action: 'pay',
   },
@@ -143,7 +182,7 @@ function buildResponse(state) {
   // Счёт обязан сходиться со строками: это единственная проверка, которая
   // ловит ошибку в генераторе раньше, чем её увидит покупатель.
   if (invoice !== null) {
-    const expected = invoice.number === INVOICES.approved.number ? APPROVED_AMOUNT : BASE_AMOUNT;
+    const expected = INVOICE_AMOUNTS[state.invoice];
 
     if (matchedAmount !== expected) {
       throw new Error(
@@ -227,3 +266,6 @@ for (const file of written) {
   console.log(`  ${file}`);
 }
 console.log(`суммы: базовый счёт ${BASE_AMOUNT} коп., со заменой ${APPROVED_AMOUNT} коп.`);
+console.log(
+  `смешанные счета: с заменой ${MIXED_APPROVED_AMOUNT} коп., после отказа ${MIXED_DECLINED_AMOUNT} коп.`,
+);

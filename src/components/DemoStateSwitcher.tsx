@@ -1,5 +1,5 @@
 import { DEMO_STATE_GROUPS, isDemoStateKey, type DemoStateKey } from '../api/demo';
-import { getStateLabel } from '../domain/status';
+import { getStateLabel, type OrderStageKey } from '../domain/status';
 
 interface DemoStateSwitcherProps {
   stage: DemoStateKey;
@@ -16,8 +16,15 @@ interface StateSelectProps {
   className: string;
 }
 
+const DEMO_STATE_LABELS: Partial<Record<DemoStateKey, string>> = {
+  awaiting_approval_mixed: 'Согласование · замена и без аналога',
+  proposal_ready_declined: 'Счёт готов · отказ от замены',
+  proposal_ready_mixed_approved: 'Счёт готов · замена и без аналога',
+  proposal_ready_mixed_declined: 'Счёт готов · отказ и без аналога',
+};
+
 function optionLabel(key: DemoStateKey): string {
-  return key === 'proposal_ready_declined' ? 'Счёт готов · отказ от замены' : getStateLabel(key);
+  return DEMO_STATE_LABELS[key] ?? getStateLabel(key as OrderStageKey);
 }
 
 function StateSelect({ id, stage, onChange, testId, className }: StateSelectProps) {

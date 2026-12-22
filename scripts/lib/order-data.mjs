@@ -16,6 +16,12 @@ export const SOURCE = JSON.parse(readFileSync(join(ROOT, 'materials/order.json')
 /** Позиция, которую не удалось подобрать точно: по ней предлагаем аналог. */
 export const SUBSTITUTION_ITEM_ID = 10;
 
+/**
+ * Позиция, которую не удалось подобрать ещё до согласования: товара и замены
+ * нет, поэтому она сразу исключена, а по десятой замену ещё предлагают.
+ */
+export const EXCLUDED_BEFORE_APPROVAL_ITEM_ID = 9;
+
 export function money(amount) {
   if (!Number.isInteger(amount) || amount < 0) {
     throw new Error(`сумма должна быть целыми копейками, получено: ${amount}`);
@@ -103,6 +109,18 @@ if (BASE_AMOUNT !== SOURCE.totalKopecks) {
 /** Второй счёт: замена согласована, в заказе десять позиций. */
 export const APPROVED_AMOUNT = BASE_AMOUNT + SUBSTITUTE_OFFER.lineTotal.amount;
 
+const EXCLUDED_BEFORE_APPROVAL = MATCHED_SOURCE_ITEMS.find(
+  (item) => item.id === EXCLUDED_BEFORE_APPROVAL_ITEM_ID,
+);
+
+if (EXCLUDED_BEFORE_APPROVAL === undefined) {
+  throw new Error(`в данных задания нет позиции ${EXCLUDED_BEFORE_APPROVAL_ITEM_ID}`);
+}
+
+/** Смешанный случай: девятой позиции нет, десятую согласовали или отклонили. */
+export const MIXED_DECLINED_AMOUNT = BASE_AMOUNT - EXCLUDED_BEFORE_APPROVAL.offer.lineTotal.amount;
+export const MIXED_APPROVED_AMOUNT = MIXED_DECLINED_AMOUNT + SUBSTITUTE_OFFER.lineTotal.amount;
+
 export const INVOICES = {
   main: {
     number: SOURCE.invoice.number,
@@ -114,13 +132,32 @@ export const INVOICES = {
     downloadUrl: '/invoice/invoice-demo-approved.pdf',
     training: true,
   },
+  mixedApproved: {
+    number: `${SOURCE.invoice.number}-3`,
+    downloadUrl: '/invoice/invoice-demo-mixed-approved.pdf',
+    training: true,
+  },
+  mixedDeclined: {
+    number: `${SOURCE.invoice.number}-4`,
+    downloadUrl: '/invoice/invoice-demo-mixed-declined.pdf',
+    training: true,
+  },
+};
+
+/** Сумма счёта по строкам: та же проверка, что ловит расхождение состава и PDF. */
+export const INVOICE_AMOUNTS = {
+  main: BASE_AMOUNT,
+  approved: APPROVED_AMOUNT,
+  mixedApproved: MIXED_APPROVED_AMOUNT,
+  mixedDeclined: MIXED_DECLINED_AMOUNT,
 };
 
 /**
  * Состав позиций по сценарию. `matched` — сколько первых позиций задания
- * подобрано; `tenth` — что происходит с десятой позицией.
+ * подобрано; `tenth` — что происходит с десятой позицией; `excludedBeforeApproval`
+ * — позиция, которая не нашлась ещё до согласования и сразу исключена.
  */
-export function buildItems({ matched, tenth }) {
+export function buildItems({ matched, tenth, excludedBeforeApproval = null }) {
   if (matched > SOURCE.processedCount) {
     throw new Error(
       `подобрано ${matched} позиций, а в данных задания только ${SOURCE.processedCount} подобранных`,
@@ -129,7 +166,28 @@ export function buildItems({ matched, tenth }) {
 
   const matchedIds = new Set(MATCHED_SOURCE_ITEMS.slice(0, matched).map((item) => item.id));
 
+  if (excludedBeforeApproval !== null) {
+    if (excludedBeforeApproval === SUBSTITUTION_ITEM_ID) {
+      throw new Error('десятую позицию задаёт tenth, а не excludedBeforeApproval');
+    }
+
+    if (matchedIds.has(excludedBeforeApproval)) {
+      throw new Error(
+        `позиция ${excludedBeforeApproval} одновременно подобрана и исключена до согласования`,
+      );
+    }
+  }
+
   return SOURCE_ITEMS.map((item) => {
+    if (item.id === excludedBeforeApproval) {
+      return {
+        id: item.id,
+        requested: item.requested,
+        state: 'excluded',
+        reason: { code: 'not_sourced' },
+      };
+    }
+
     if (item.id === SUBSTITUTION_ITEM_ID) {
       if (tenth === 'matched') {
         return {

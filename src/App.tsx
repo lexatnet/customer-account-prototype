@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { DEMO_ORDER_NUMBER } from './api';
 import {
   DEFAULT_DEMO_STATE,
+  demoDecisionState,
   demoOrderPath,
   demoStateStageKey,
   isDemoStateKey,
@@ -189,11 +190,7 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
 
       <ApprovalPanel
         items={substitutions}
-        onDecide={(_itemId, decision) =>
-          onChangeDemoState(
-            decision === 'approve' ? 'proposal_ready_approved' : 'proposal_ready_declined',
-          )
-        }
+        onDecide={(_itemId, decision) => onChangeDemoState(demoDecisionState(demoState, decision))}
       />
 
       <section className="rounded-card border border-line bg-surface p-4 sm:p-6">

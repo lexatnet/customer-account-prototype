@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   DEMO_STATE_GROUPS,
   DEMO_STATE_KEYS,
+  demoDecisionState,
   demoOrderPath,
+  demoStateStageKey,
   parseDemoNetworkMode,
   withDemoNetwork,
 } from './demo';
@@ -57,5 +59,24 @@ describe('группы демо-состояний', () => {
       expect(group.title.trim().length).toBeGreaterThan(0);
       expect(group.keys.length).toBeGreaterThan(0);
     }
+  });
+
+  it('демо-ключи вне контракта ведут на ближайший настоящий этап', () => {
+    expect(demoStateStageKey('awaiting_approval_mixed')).toBe('awaiting_approval');
+    expect(demoStateStageKey('proposal_ready_mixed_approved')).toBe('proposal_ready');
+    expect(demoStateStageKey('proposal_ready_mixed_declined')).toBe('proposal_ready');
+    expect(demoStateStageKey('proposal_ready_declined')).toBe('proposal_ready');
+    expect(demoStateStageKey('shipped')).toBe('shipped');
+  });
+
+  it('решение по замене у смешанного согласования ведёт на свои счета', () => {
+    expect(demoDecisionState('awaiting_approval_mixed', 'approve')).toBe(
+      'proposal_ready_mixed_approved',
+    );
+    expect(demoDecisionState('awaiting_approval_mixed', 'exclude')).toBe(
+      'proposal_ready_mixed_declined',
+    );
+    expect(demoDecisionState('awaiting_approval', 'approve')).toBe('proposal_ready_approved');
+    expect(demoDecisionState('awaiting_approval', 'exclude')).toBe('proposal_ready_declined');
   });
 });

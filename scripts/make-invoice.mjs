@@ -21,7 +21,10 @@ import { dirname, join } from 'node:path';
 import {
   APPROVED_AMOUNT,
   BASE_AMOUNT,
+  EXCLUDED_BEFORE_APPROVAL_ITEM_ID,
   INVOICES,
+  MIXED_APPROVED_AMOUNT,
+  MIXED_DECLINED_AMOUNT,
   ROOT,
   SOURCE,
   SUBSTITUTION_ITEM_ID,
@@ -249,6 +252,32 @@ if (approvedTotal !== APPROVED_AMOUNT) {
   throw new Error(`итог ${approvedTotal} не сходится с ожидаемым ${APPROVED_AMOUNT}`);
 }
 
+const mixedApprovedAll = buildItems({
+  matched: 8,
+  tenth: 'matched',
+  excludedBeforeApproval: EXCLUDED_BEFORE_APPROVAL_ITEM_ID,
+});
+const mixedApprovedItems = mixedApprovedAll.filter((item) => item.state === 'matched');
+const mixedApprovedExcluded = mixedApprovedAll.filter((item) => item.state !== 'matched');
+const mixedApprovedTotal = sumLines(mixedApprovedItems);
+
+if (mixedApprovedTotal !== MIXED_APPROVED_AMOUNT) {
+  throw new Error(`итог ${mixedApprovedTotal} не сходится с ожидаемым ${MIXED_APPROVED_AMOUNT}`);
+}
+
+const mixedDeclinedAll = buildItems({
+  matched: 8,
+  tenth: 'declined',
+  excludedBeforeApproval: EXCLUDED_BEFORE_APPROVAL_ITEM_ID,
+});
+const mixedDeclinedItems = mixedDeclinedAll.filter((item) => item.state === 'matched');
+const mixedDeclinedExcluded = mixedDeclinedAll.filter((item) => item.state !== 'matched');
+const mixedDeclinedTotal = sumLines(mixedDeclinedItems);
+
+if (mixedDeclinedTotal !== MIXED_DECLINED_AMOUNT) {
+  throw new Error(`итог ${mixedDeclinedTotal} не сходится с ожидаемым ${MIXED_DECLINED_AMOUNT}`);
+}
+
 const invoices = [
   {
     file: join(ROOT, 'public/invoice/invoice-demo.pdf'),
@@ -278,6 +307,37 @@ const invoices = [
         'согласована покупателем. НДС отдельной строкой не выделяется. Учебный документ.',
     }),
     label: `счёт с заменой на ${positionsFor(approvedItems.length)}`,
+  },
+  {
+    file: join(ROOT, 'public/invoice/invoice-demo-mixed-approved.pdf'),
+    html: renderHtml({
+      number: INVOICES.mixedApproved.number,
+      subtitle: `Заявка №${SOURCE.number} · замена согласована, в заказе ${positions(mixedApprovedItems.length)}, ${excludedClause(mixedApprovedExcluded)}`,
+      items: mixedApprovedItems,
+      total: mixedApprovedTotal,
+      markSubstitution: true,
+      footer:
+        `${capitalize(excludedClause(mixedApprovedExcluded))}: товар и замену подобрать не удалось, ` +
+        `в счёт и итог не включена. Позиция ${replacement.id} подобрана заменой: точного совпадения ` +
+        'не было, замена согласована покупателем. НДС отдельной строкой не выделяется. ' +
+        'Учебный документ.',
+    }),
+    label: `смешанный счёт с заменой на ${positionsFor(mixedApprovedItems.length)}`,
+  },
+  {
+    file: join(ROOT, 'public/invoice/invoice-demo-mixed-declined.pdf'),
+    html: renderHtml({
+      number: INVOICES.mixedDeclined.number,
+      subtitle: `Заявка №${SOURCE.number} · ${positions(mixedDeclinedItems.length)}, ${excludedClause(mixedDeclinedExcluded)}`,
+      items: mixedDeclinedItems,
+      total: mixedDeclinedTotal,
+      markSubstitution: false,
+      footer:
+        `Позиция ${EXCLUDED_BEFORE_APPROVAL_ITEM_ID}: товар и замену подобрать не удалось. ` +
+        `Позиция ${SUBSTITUTION_ITEM_ID}: покупатель отказался от замены. Обе позиции в счёт ` +
+        'и итог не включены. НДС отдельной строкой не выделяется. Учебный документ.',
+    }),
+    label: `смешанный счёт после отказа на ${positionsFor(mixedDeclinedItems.length)}`,
   },
 ];
 

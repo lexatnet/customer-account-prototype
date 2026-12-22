@@ -25,4 +25,10 @@ test.describe('доступность', () => {
 
     expect(await seriousViolations(page)).toEqual([]);
   });
+
+  test('смешанное согласование без критичных нарушений', async ({ page }) => {
+    await page.goto('./?state=awaiting_approval_mixed');
+
+    expect(await seriousViolations(page)).toEqual([]);
+  });
 });

@@ -32,7 +32,7 @@ export function ExcludedItems({ items }: ExcludedItemsProps) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink">Не вошло в заказ — {items.length}</h3>
         <span className="rounded-full bg-surface px-2.5 py-1 text-sm font-medium text-muted">
-          Подбор закрыт
+          Подбор по ним закрыт
         </span>
       </div>
 
