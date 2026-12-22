@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import orderJson from '../data/order.json';
+import orderJson from '../../materials/order.json';
 import type { Order } from '../types/order';
 import { formatRub } from '../lib/money';
 import { getLineTotal, getMatchedItems, getPendingItems, getTotals, isMatchedItem } from './order';

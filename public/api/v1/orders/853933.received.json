@@ -1,0 +1,129 @@
+{
+  "data": {
+    "id": "ord_853933",
+    "number": "853933",
+    "status": {
+      "key": "received",
+      "requiresAction": false
+    },
+    "payment": {
+      "status": "unpaid"
+    },
+    "totals": {
+      "matchedCount": 0,
+      "totalCount": 10,
+      "matchedAmount": {
+        "amount": 0,
+        "currency": "RUB"
+      }
+    },
+    "items": [
+      {
+        "id": 1,
+        "requested": {
+          "name": "Труба НПВХ для наружной канализации SN4 Ду110, 3 м",
+          "quantity": 8,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 2,
+        "requested": {
+          "name": "Труба НПВХ SN4 Ду110, 2 м",
+          "quantity": 32,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 3,
+        "requested": {
+          "name": "Отвод DN110 45°",
+          "quantity": 12,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 4,
+        "requested": {
+          "name": "Отвод DN110 87°",
+          "quantity": 10,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 5,
+        "requested": {
+          "name": "Тройник DN110 45°",
+          "quantity": 6,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 6,
+        "requested": {
+          "name": "Муфта DN110",
+          "quantity": 14,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 7,
+        "requested": {
+          "name": "Заглушка DN110",
+          "quantity": 8,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 8,
+        "requested": {
+          "name": "Труба DN160, 3 м",
+          "quantity": 10,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 9,
+        "requested": {
+          "name": "Клапан обратный DN110",
+          "quantity": 2,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      },
+      {
+        "id": 10,
+        "requested": {
+          "name": "Тройник DN160/110 45°",
+          "quantity": 4,
+          "unit": "шт."
+        },
+        "state": "sourcing"
+      }
+    ],
+    "invoice": null,
+    "customer": {
+      "name": "ООО Учебный покупатель",
+      "inn": "0000000000",
+      "kpp": "000000000",
+      "address": "Учебный адрес, дом 0",
+      "email": "buyer@example.com"
+    },
+    "links": {
+      "self": "/api/v1/orders/853933"
+    }
+  },
+  "meta": {
+    "apiVersion": "1",
+    "demo": true,
+    "notice": "Вымышленные учебные реквизиты. Не для реальных платежей."
+  }
+}

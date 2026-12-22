@@ -10,7 +10,6 @@ function validPayload(): OrderResponse {
       status: {
         key: 'needs_clarification',
         requiresAction: true,
-        changedAt: '2026-12-22T09:00:00Z',
         reason: { code: 'item_clarification', itemIds: [10] },
       },
       payment: { status: 'unpaid' },
@@ -124,6 +123,32 @@ describe('контракт v1', () => {
     });
 
     expect(issues).toEqual([]);
+  });
+
+  it('принимает исключённую позицию без предложения', () => {
+    const payload = validPayload();
+    payload.data.items[1] = {
+      id: 10,
+      requested: { name: 'Тройник DN160/110 45°', quantity: 4, unit: 'шт' },
+      state: 'excluded',
+      reason: { code: 'not_sourced' },
+    };
+
+    const result = orderResponseSchema.safeParse(payload);
+
+    expect(result.success).toBe(true);
+  });
+
+  it('не принимает неизвестное состояние позиции', () => {
+    const issues = issuesOf((payload) => {
+      payload.data.items[1] = {
+        id: 10,
+        requested: { name: 'Тройник DN160/110 45°', quantity: 4, unit: 'шт' },
+        state: 'returned',
+      } as never;
+    });
+
+    expect(issues.join('\n')).toMatch(/data\.items\.1/);
   });
 
   it('игнорирует лишние поля ответа, но не отдаёт их клиенту', () => {

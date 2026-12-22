@@ -9,4 +9,6 @@ pnpm-lock.yaml
 .tmp/
 materials/
 materials.zip
+# Моки API генерируются scripts/mock-api.mjs — формат задаёт генератор.
+public/api/
 *.code-workspace

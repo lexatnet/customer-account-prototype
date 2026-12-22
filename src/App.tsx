@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-import orderData from './data/order.json';
+// Временно: страница ещё собирается из данных задания напрямую.
+// Этапы 11-12 переведут её на клиент API и сгенерированные моки.
+import orderData from '../materials/order.json';
 import { ActionBanner } from './components/ActionBanner';
 import { CancelledNotice } from './components/CancelledNotice';
 import { DemoStateSwitcher } from './components/DemoStateSwitcher';

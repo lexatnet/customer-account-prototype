@@ -60,6 +60,16 @@ export const orderItemSchema = z.discriminatedUnion('state', [
     requested: requestedItemSchema,
     state: z.literal('sourcing'),
   }),
+  /**
+   * Позиция не вошла в заказ: подобрать не удалось или покупатель отказался.
+   * Причина — машинным кодом, текст собирает клиент, как и у состояния заявки.
+   */
+  z.object({
+    id: z.int().positive(),
+    requested: requestedItemSchema,
+    state: z.literal('excluded'),
+    reason: z.object({ code: z.string().min(1) }).nullish(),
+  }),
 ]);
 
 export type OrderItemResponse = z.infer<typeof orderItemSchema>;
@@ -73,7 +83,6 @@ export type OrderItemResponse = z.infer<typeof orderItemSchema>;
 export const orderStatusSchema = z.object({
   key: z.string().min(1),
   requiresAction: z.boolean(),
-  changedAt: z.iso.datetime(),
   reason: z
     .object({
       code: z.string().min(1),
@@ -111,7 +120,8 @@ export const orderSchema = z.object({
   payment: z.object({ status: z.enum(['unpaid', 'paid']) }),
   totals: totalsSchema,
   items: z.array(orderItemSchema),
-  invoice: invoiceSchema,
+  /** Счёт существует только с этапа «Счёт готов»: до этого его нет, а не «пустой». */
+  invoice: invoiceSchema.nullable(),
   customer: customerSchema,
   links: z.object({ self: z.string().min(1) }),
 });
