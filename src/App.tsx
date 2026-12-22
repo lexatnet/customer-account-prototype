@@ -23,9 +23,11 @@ import {
   getMatchedItems,
   getSourcingItems,
   getSubstitutionItems,
+  getTotalCaption,
   getTotals,
 } from './domain/order';
 import {
+  getNextStepText,
   getStateDescription,
   getStateTitle,
   getStageIndex,
@@ -130,6 +132,11 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
                   {getStateDescription(stage)}
                 </p>
               )}
+              {order.requiresAction ? null : (
+                <p className="mt-2 text-sm text-ink-soft" data-testid="next-step">
+                  Дальше: {getNextStepText(stage)}
+                </p>
+              )}
               <div className="mt-4">
                 <StatusStepper stage={stage} />
               </div>
@@ -176,9 +183,9 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
           </p>
         )}
 
-        <PendingItems items={sourcing} waitingIds={order.actionItemIds} />
+        <PendingItems items={sourcing} waitingIds={order.actionItemIds} stage={stage} />
         <ExcludedItems items={excluded} />
-        <TotalsPanel totals={totals} />
+        <TotalsPanel totals={totals} stage={stage} />
       </section>
 
       <PayerCard payer={order.payer} notice={order.notice} />
@@ -186,9 +193,7 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div>
-            <p className="text-sm text-muted">
-              Итого по {totals.matchedCount} из {totals.totalCount} позиций
-            </p>
+            <p className="text-sm text-muted">{getTotalCaption(totals, stage)}</p>
             <p className="text-lg font-semibold text-ink" data-testid="sticky-total">
               {formatRub(totals.totalKopecks)}
             </p>

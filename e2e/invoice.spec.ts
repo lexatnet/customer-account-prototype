@@ -1,9 +1,19 @@
-import { readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-const PDF_BYTES = 79_481;
+const PDF_BYTES = 37_985;
 const APPROVED_PDF_BYTES = 38_159;
+
+const HAS_PDFTOTEXT = (() => {
+  try {
+    execFileSync('pdftotext', ['-v'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 test.describe('счёт', () => {
   test('файл отдаётся как PDF', async ({ request, baseURL }) => {
@@ -59,6 +69,20 @@ test.describe('счёт', () => {
     expect(download.suggestedFilename()).toBe('invoice-demo-approved.pdf');
     expect(await download.failure()).toBeNull();
     expect(statSync((await download.path()) as string).size).toBe(APPROVED_PDF_BYTES);
+  });
+
+  test('финальный счёт не обещает продолжающийся подбор', async ({ request, baseURL }) => {
+    test.skip(!HAS_PDFTOTEXT, 'pdftotext не установлен');
+
+    const response = await request.get(new URL('invoice/invoice-demo.pdf', baseURL).href);
+    const file = test.info().outputPath('invoice-demo.pdf');
+
+    writeFileSync(file, await response.body());
+
+    const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
+
+    expect(text).not.toContain('ожидает подбора');
+    expect(text).toContain('не вошла в заказ');
   });
 
   test('до подбора позиций счёта нет, но объяснено почему', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { pluralRu } from '../lib/plural';
 import type {
   ExcludedOrderItem,
   MatchedOrderItem,
@@ -6,6 +7,7 @@ import type {
   SourcingOrderItem,
   SubstitutionOrderItem,
 } from '../types/order';
+import type { OrderStageKey } from './status';
 
 export interface OrderTotals {
   /** Сумма подобранных позиций по строкам, копейки. */
@@ -58,6 +60,24 @@ export function getTotals(order: Order): OrderTotals {
     totalCount: order.items.length,
     hasPending: sourcing.length > 0,
   };
+}
+
+/**
+ * Подпись над суммой. У отменённой заявки это не «итог»: счёт не выставлялся,
+ * сумма показывается справочно. У полученной заявки суммы ещё нет.
+ */
+export function getTotalCaption(totals: OrderTotals, stage: OrderStageKey | null): string {
+  const positions = pluralRu(totals.totalCount, 'позиции', 'позиций', 'позиций');
+
+  if (stage === 'cancelled') {
+    return `Сумма по ${totals.matchedCount} из ${totals.totalCount} ${positions}, справочно`;
+  }
+
+  if (stage === 'received') {
+    return 'Сумма пока не сформирована';
+  }
+
+  return `Итого по ${totals.matchedCount} из ${totals.totalCount} ${positions}`;
 }
 
 /** Короткая подпись позиции: «Тройник DN160/110 45°, 4 шт.». */

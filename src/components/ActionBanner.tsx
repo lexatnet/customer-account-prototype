@@ -1,4 +1,4 @@
-import { getNextStepText, getStateDescription, type OrderStageKey } from '../domain/status';
+import { getNextStepText, type OrderStageKey } from '../domain/status';
 
 interface ActionBannerProps {
   stage: OrderStageKey;
@@ -20,7 +20,7 @@ export function ActionBanner({ stage, requiresAction }: ActionBannerProps) {
   const title = isApproval
     ? 'Нужно согласовать замену'
     : 'Нужно ваше действие: проверьте предложение и оплатите счёт';
-  const description = isApproval ? getStateDescription(stage) : getNextStepText(stage);
+  const description = getNextStepText(stage);
 
   return (
     <div

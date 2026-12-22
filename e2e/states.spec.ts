@@ -145,6 +145,64 @@ test.describe('переключение состояний', () => {
   });
 });
 
+test.describe('семантика подбора, суммы и следующего шага', () => {
+  test('отменённая заявка не обещает продолжения', async ({ page }) => {
+    await page.goto('./?state=cancelled');
+
+    const pending = page.getByTestId('pending-items');
+
+    await expect(pending).toContainText('Подбор остановлен — 7');
+    await expect(pending).toContainText('Заявка отменена');
+    await expect(pending).not.toContainText('Подбираем товар');
+    await expect(pending).not.toContainText('сообщим, когда подберём');
+    await expect(page.getByTestId('totals-note')).toContainText('Счёт не выставлялся');
+    await expect(page.getByTestId('total-caption')).toContainText('справочно');
+    await expect(page.getByTestId('next-step')).toHaveCount(0);
+  });
+
+  test('полученная заявка: подбор ещё не начался, суммы нет', async ({ page }) => {
+    await page.goto('./?state=received');
+
+    const pending = page.getByTestId('pending-items');
+
+    await expect(pending).toContainText('Ожидают подбора — 10');
+    await expect(pending).toContainText('Подбор ещё не начался');
+    await expect(pending).not.toContainText('Подбираем товар');
+    await expect(page.getByTestId('totals-note')).toContainText('Подбор ещё не начался');
+    await expect(page.getByTestId('total-caption')).toContainText('Сумма пока не сформирована');
+    await expect(page.getByTestId('order-total')).toContainText('0');
+    await expect(page.getByTestId('next-step')).toContainText('подберём товары');
+    await expect(page.getByTestId('invoice-download')).toHaveCount(0);
+  });
+
+  test('в подборе: одна позиция и честная следующая', async ({ page }) => {
+    await page.goto('./?state=sourcing');
+
+    await expect(page.getByTestId('pending-items')).toContainText('В подборе — 1');
+    await expect(page.getByTestId('totals-note')).toContainText('по 1 позиции из 10');
+    await expect(page.getByTestId('next-step')).toContainText('пришлём предложение и счёт');
+  });
+
+  test('сборка и отгрузка показывают следующий шаг без баннера', async ({ page }) => {
+    await page.goto('./?state=paid_preparing');
+
+    await expect(page.getByTestId('next-step')).toContainText('передадим заказ в доставку');
+    await expect(page.getByRole('status')).toHaveCount(0);
+
+    await page.goto('./?state=shipped');
+
+    await expect(page.getByTestId('next-step')).toContainText('доставка по адресу');
+    await expect(page.getByRole('status')).toHaveCount(0);
+  });
+
+  test('оплата: баннер есть, отдельной строки «Дальше» нет', async ({ page }) => {
+    await page.goto('./?state=proposal_ready');
+
+    await expect(page.getByRole('status')).toHaveCount(1);
+    await expect(page.getByTestId('next-step')).toHaveCount(0);
+  });
+});
+
 test.describe('вне цепочки', () => {
   test('согласование показывает паузу на подборе, а не пустую цепочку', async ({ page }) => {
     await page.goto('./?state=awaiting_approval');

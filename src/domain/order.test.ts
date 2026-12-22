@@ -5,6 +5,7 @@ import {
   getExcludedItems,
   getMatchedItems,
   getSourcingItems,
+  getTotalCaption,
   getTotals,
 } from './order';
 import type { Order } from '../types/order';
@@ -107,5 +108,33 @@ describe('подпись позиции', () => {
     const [item] = makeOrder().items;
 
     expect(item ? describeItem(item) : '').toBe('Труба ПНД Ду110, 2 шт.');
+  });
+});
+
+describe('подпись суммы', () => {
+  const totals = getTotals(makeOrder());
+
+  it('для обычной стадии — «итого по N из M позиций»', () => {
+    expect(getTotalCaption(totals, 'proposal_ready')).toBe('Итого по 1 из 3 позиций');
+  });
+
+  it('для отменённой — справочная сумма, а не итог', () => {
+    expect(getTotalCaption(totals, 'cancelled')).toBe('Сумма по 1 из 3 позиций, справочно');
+  });
+
+  it('для полученной — сумма ещё не сформирована', () => {
+    expect(getTotalCaption(totals, 'received')).toBe('Сумма пока не сформирована');
+  });
+
+  it('склоняет «позиций» после «из»', () => {
+    const first = makeOrder().items[0];
+
+    if (!first) {
+      throw new Error('в тестовой заявке нет позиций');
+    }
+
+    const one = getTotals(makeOrder({ items: [first] }));
+
+    expect(getTotalCaption(one, 'sourcing')).toBe('Итого по 1 из 1 позиции');
   });
 });

@@ -55,6 +55,11 @@ export const orderItemSchema = z.discriminatedUnion('state', [
     state: z.literal('matched'),
     offer: offerSchema,
   }),
+  /**
+   * Предложения пока нет. Это не «идёт подбор»: слова задаёт статус заявки —
+   * в `received` подбор ещё не начался, в `sourcing` идёт, в `cancelled`
+   * остановлен и не продолжится.
+   */
   z.object({
     id: z.int().positive(),
     requested: requestedItemSchema,
