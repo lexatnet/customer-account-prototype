@@ -24,8 +24,14 @@ const DEMO_FACTS: StatusFacts = {
   matchedCount: 9,
   totalCount: 10,
   sourcingCount: 1,
-  excludedCount: 1,
+  excludedCount: 0,
   substitutionCount: 0,
+};
+
+const PROPOSAL_FACTS: StatusFacts = {
+  ...DEMO_FACTS,
+  sourcingCount: 0,
+  excludedCount: 1,
 };
 
 const AWAITING_FACTS: StatusFacts = {
@@ -114,7 +120,7 @@ describe('описание из фактов заказа', () => {
     expect(getStateDescription('sourcing', DEMO_FACTS)).toBe(
       'Подобрано 9 из 10 позиций, по остальным ищем поставщика.',
     );
-    expect(getStateDescription('proposal_ready', DEMO_FACTS)).toBe(
+    expect(getStateDescription('proposal_ready', PROPOSAL_FACTS)).toBe(
       'Счёт выставлен на 9 из 10 позиций, 1 позиция не вошла в заказ.',
     );
     expect(getStateDescription('awaiting_approval', AWAITING_FACTS)).toBe(
@@ -135,13 +141,52 @@ describe('описание из фактов заказа', () => {
     };
 
     expect(getStateDescription('sourcing', facts)).toBe(
-      'Подобрано 2 из 4 позиций, по остальным ищем поставщика.',
+      'Подобрано 2 из 4 позиций, по остальным ищем поставщика; по 1 позиции товар и замену подобрать не удалось — она не войдёт в заказ.',
     );
     expect(getStateDescription('proposal_ready', facts)).toBe(
       'Счёт выставлен на 2 из 4 позиций, 1 позиция не вошла в заказ.',
     );
-    expect(getStateDescription('sourcing', { ...facts, matchedCount: 0, sourcingCount: 4 })).toBe(
-      'Подобрано 0 из 4 позиций, по остальным ищем поставщика.',
+    expect(
+      getStateDescription('sourcing', {
+        ...facts,
+        matchedCount: 0,
+        sourcingCount: 4,
+        excludedCount: 0,
+      }),
+    ).toBe('Подобрано 0 из 4 позиций, по остальным ищем поставщика.');
+  });
+
+  it('не обещает аналог, когда товар и замену не удалось подобрать', () => {
+    expect(
+      getStateDescription('awaiting_approval', {
+        matchedCount: 8,
+        totalCount: 10,
+        sourcingCount: 0,
+        excludedCount: 2,
+        substitutionCount: 0,
+      }),
+    ).toBe('По 2 позициям товар и замену подобрать не удалось — они не войдут в заказ.');
+    expect(
+      getStateDescription('awaiting_approval', {
+        matchedCount: 8,
+        totalCount: 10,
+        sourcingCount: 0,
+        excludedCount: 1,
+        substitutionCount: 1,
+      }),
+    ).toBe(
+      'По 1 позиции точного совпадения нет — предлагаем аналог. По 1 позиции товар и замену подобрать не удалось — она не войдёт в заказ.',
+    );
+    expect(
+      getStateDescription('sourcing', {
+        matchedCount: 8,
+        totalCount: 10,
+        sourcingCount: 0,
+        excludedCount: 2,
+        substitutionCount: 0,
+      }),
+    ).toBe(
+      'Подобрано 8 из 10 позиций, по 2 позициям товар и замену подобрать не удалось — они не войдут в заказ.',
     );
   });
 
@@ -169,12 +214,13 @@ describe('описание из фактов заказа', () => {
     );
     expect(
       getStateDescription('awaiting_approval', { ...AWAITING_FACTS, substitutionCount: 2 }),
-    ).toBe('По 2 позициям точного совпадения нет — предлагаем аналог.');
+    ).toBe('По 2 позициям точного совпадения нет — предлагаем аналоги.');
   });
 
   it('не содержит словесных числительных и порядковых слов', () => {
     const sets: StatusFacts[] = [
       DEMO_FACTS,
+      PROPOSAL_FACTS,
       AWAITING_FACTS,
       APPROVED_FACTS,
       { matchedCount: 2, totalCount: 4, sourcingCount: 1, excludedCount: 1, substitutionCount: 0 },
@@ -189,7 +235,7 @@ describe('описание из фактов заказа', () => {
 
   it('у внецепочечной панели без фактов описание остаётся осмысленным', () => {
     expect(getOffChainStage('awaiting_approval')?.description).toBe(
-      'Точного совпадения по позициям из списка ниже нет — предлагаем аналог.',
+      'Товар и замену подобрать не удалось.',
     );
     expect(getOffChainStage('cancelled')?.description).toContain('подбор не продолжается');
   });

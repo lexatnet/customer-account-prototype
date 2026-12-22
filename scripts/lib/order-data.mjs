@@ -158,6 +158,15 @@ export function buildItems({ matched, tenth }) {
           reason: { code: 'not_sourced' },
         };
       }
+
+      if (tenth === 'declined') {
+        return {
+          id: item.id,
+          requested: item.requested,
+          state: 'excluded',
+          reason: { code: 'substitution_declined' },
+        };
+      }
     }
 
     return matchedIds.has(item.id)

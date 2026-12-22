@@ -33,13 +33,15 @@ export function invoiceFilename(invoice: Invoice): string {
   return invoice.downloadUrl.split('/').pop() ?? 'invoice.pdf';
 }
 
-function invoiceUnavailableText(stage: OrderStageKey): string {
+function invoiceUnavailableText(stage: OrderStageKey, substitutionCount: number): string {
   if (stage === 'cancelled') {
     return 'Заявка отменена, счёт не формируется.';
   }
 
   if (stage === 'awaiting_approval') {
-    return 'Счёт выставим после согласования замены.';
+    return substitutionCount > 0
+      ? 'Счёт выставим после согласования замены.'
+      : 'Счёт выставим, когда состав заказа будет окончательным.';
   }
 
   return 'Счёт появится, когда подберём товары и сформируем предложение.';
@@ -73,7 +75,9 @@ export function InvoiceCard({ invoice, totals, stage }: InvoiceCardProps) {
               ) : null}
             </>
           ) : (
-            <p className="mt-1 max-w-md text-sm text-ink-soft">{invoiceUnavailableText(stage)}</p>
+            <p className="mt-1 max-w-md text-sm text-ink-soft">
+              {invoiceUnavailableText(stage, totals.substitutionCount)}
+            </p>
           )}
         </div>
 

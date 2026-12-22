@@ -59,6 +59,15 @@ const STATES: ExpectedState[] = [
     payment: 'Не оплачен',
   },
   {
+    key: 'proposal_ready_declined',
+    title: 'Счёт готов, ждём оплату',
+    step: 'Оплата',
+    chain: true,
+    banner: 'Нужно ваше действие',
+    invoice: true,
+    payment: 'Не оплачен',
+  },
+  {
     key: 'paid_preparing',
     title: 'Готовим отгрузку',
     step: 'Сборка',
@@ -188,15 +197,16 @@ test.describe('переключение состояний', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
-  test('все восемь состояний и четыре группы сохранены', async ({ page, isMobile }) => {
+  test('все девять состояний и четыре группы сохранены', async ({ page, isMobile }) => {
     await page.goto('./?state=received');
 
     const select = isMobile ? page.locator('#demo-state') : page.getByTestId('demo-switcher');
 
-    await expect(select.locator('option')).toHaveCount(8);
+    await expect(select.locator('option')).toHaveCount(9);
     await expect(select.locator('optgroup')).toHaveCount(4);
     await expect(select.locator('optgroup').first()).toHaveAttribute('label', 'В работе');
     await expect(select.locator('option[value="proposal_ready_approved"]')).toHaveCount(1);
+    await expect(select.locator('option[value="proposal_ready_declined"]')).toHaveCount(1);
   });
 
   test('ссылка «Снимок из задания» ведёт в sourcing', async ({ page, isMobile }) => {
@@ -366,10 +376,25 @@ test.describe('вне цепочки', () => {
 
     await page.getByTestId('exclude-substitution').click();
 
-    await expect(page).toHaveURL(/state=proposal_ready/);
+    await expect(page).toHaveURL(/state=proposal_ready_declined/);
     await expect(page.getByTestId('order-total')).toContainText('131 786');
     await expect(page.getByTestId('excluded-items')).toContainText('Тройник DN160/110 45°');
+    await expect(page.getByTestId('excluded-items')).toContainText('вы отказались от замены');
     await expect(page.getByTestId('invoice-card')).toContainText('DEMO-853933');
+  });
+
+  test('ненайденный аналог и отказ покупателя — разные причины исключения', async ({ page }) => {
+    await page.goto('./?state=proposal_ready');
+
+    const excluded = page.getByTestId('excluded-items');
+
+    await expect(excluded).toContainText('не удалось подобрать товар и замену');
+    await expect(excluded).not.toContainText('отказались');
+
+    await page.goto('./?state=proposal_ready_declined');
+
+    await expect(excluded).toContainText('вы отказались от замены');
+    await expect(excluded).not.toContainText('не удалось подобрать');
   });
 
   test('отмена не обещает продолжения: цепочки нет, есть объяснение', async ({ page }) => {

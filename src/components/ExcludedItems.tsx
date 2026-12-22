@@ -6,7 +6,8 @@ interface ExcludedItemsProps {
 
 /** Тексты причин: сервер присылает код, слова живут здесь. */
 const REASON_TEXT: Record<string, string> = {
-  not_sourced: 'не удалось подобрать',
+  not_sourced: 'не удалось подобрать товар и замену',
+  substitution_declined: 'вы отказались от замены',
 };
 
 function reasonText(code: string): string {

@@ -29,9 +29,11 @@ describe('мок-ответы API v1', () => {
   it('все состояния демо имеют файл-ответ и проходят схему', () => {
     const states = DEMO_STATE_KEYS.map((state) => [state, readMock(state)] as const);
 
-    expect(states).toHaveLength(8);
+    expect(states).toHaveLength(9);
     for (const [state, response] of states) {
-      expect(response.data.status.key).toBe(state);
+      const expectedStatus = state === 'proposal_ready_declined' ? 'proposal_ready' : state;
+
+      expect(response.data.status.key).toBe(expectedStatus);
       expect(response.data.number).toBe(ORDER_NUMBER);
     }
   });
@@ -62,6 +64,7 @@ describe('мок-ответы API v1', () => {
       ['paid_preparing', 'excluded'],
       ['shipped', 'excluded'],
       ['cancelled', 'sourcing'],
+      ['proposal_ready_declined', 'excluded'],
     ]);
   });
 
@@ -87,6 +90,7 @@ describe('мок-ответы API v1', () => {
       ['paid_preparing', 9, 13_178_600, 'DEMO-853933'],
       ['shipped', 9, 13_178_600, 'DEMO-853933'],
       ['cancelled', 3, 5_018_400, null],
+      ['proposal_ready_declined', 9, 13_178_600, 'DEMO-853933'],
     ]);
   });
 
@@ -120,7 +124,23 @@ describe('мок-ответы API v1', () => {
     const action = DEMO_STATE_KEYS.filter((state) => readMock(state).data.status.requiresAction);
 
     expect(paid).toEqual(['paid_preparing', 'shipped']);
-    expect(action).toEqual(['awaiting_approval', 'proposal_ready', 'proposal_ready_approved']);
+    expect(action).toEqual([
+      'awaiting_approval',
+      'proposal_ready',
+      'proposal_ready_approved',
+      'proposal_ready_declined',
+    ]);
+  });
+
+  it('причины исключения различают ненайденный аналог и отказ покупателя', () => {
+    const reasonOfTenth = (state: DemoStateKey): string | undefined => {
+      const item = readMock(state).data.items.find((candidate) => candidate.id === 10);
+
+      return item?.state === 'excluded' ? item.reason?.code : undefined;
+    };
+
+    expect(reasonOfTenth('proposal_ready')).toBe('not_sourced');
+    expect(reasonOfTenth('proposal_ready_declined')).toBe('substitution_declined');
   });
 
   it('позиция без предложения остаётся только там, где счёта нет', () => {

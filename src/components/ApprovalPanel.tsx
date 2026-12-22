@@ -7,7 +7,7 @@ export type ApprovalDecision = 'approve' | 'exclude';
 
 interface ApprovalPanelProps {
   items: SubstitutionOrderItem[];
-  onDecide: (decision: ApprovalDecision) => void;
+  onDecide: (itemId: number, decision: ApprovalDecision) => void;
 }
 
 /**
@@ -22,16 +22,20 @@ export function ApprovalPanel({ items, onDecide }: ApprovalPanelProps) {
   }
 
   const multiple = items.length > 1;
+  const heading = multiple ? 'Согласуйте замены' : 'Согласуйте замену';
   const explanation = multiple
     ? 'Точного совпадения по этим позициям нет. Если аналоги подходят, добавим их в заказ и перевыставим счёт; если нет — позиции не войдут в заказ, счёт останется прежним.'
     : 'Точного совпадения по позиции нет. Если аналог подходит, добавим его в заказ и перевыставим счёт; если нет — позиция не войдёт в заказ, счёт останется прежним.';
+  const footer = multiple
+    ? 'Пока решение не принято по всем заменам, заказ стоит на шаге «Подбор» и счёт не выставлен.'
+    : 'Пока решение не принято, заказ стоит на шаге «Подбор» и счёт не выставлен.';
 
   return (
     <section
       className="rounded-card border border-warn bg-warn-soft p-4 sm:p-6"
       data-testid="approval-panel"
     >
-      <h2 className="text-base font-semibold text-ink">Согласуйте замену</h2>
+      <h2 className="text-base font-semibold text-ink">{heading}</h2>
       <p className="mt-1 text-sm text-ink-soft">{explanation}</p>
 
       <ul className="mt-4 space-y-4">
@@ -66,17 +70,19 @@ export function ApprovalPanel({ items, onDecide }: ApprovalPanelProps) {
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
-                onClick={() => onDecide('approve')}
+                onClick={() => onDecide(item.id, 'approve')}
                 className="inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-white"
                 data-testid="approve-substitution"
+                data-item-id={item.id}
               >
                 Согласовать замену
               </button>
               <button
                 type="button"
-                onClick={() => onDecide('exclude')}
+                onClick={() => onDecide(item.id, 'exclude')}
                 className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink"
                 data-testid="exclude-substitution"
+                data-item-id={item.id}
               >
                 Исключить позицию
               </button>
@@ -85,9 +91,7 @@ export function ApprovalPanel({ items, onDecide }: ApprovalPanelProps) {
         ))}
       </ul>
 
-      <p className="mt-3 text-sm text-muted">
-        Пока решение не принято, заказ стоит на шаге «Подбор» и счёт не выставлен.
-      </p>
+      <p className="mt-3 text-sm text-muted">{footer}</p>
     </section>
   );
 }

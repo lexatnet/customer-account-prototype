@@ -61,7 +61,8 @@ const STATES = [
     payment: 'unpaid',
     action: 'approve',
   },
-  // Замену отклонили: позиция не вошла в заказ, счёт на девять позиций.
+  // Товар и замену по десятой позиции подобрать не удалось: она не вошла в
+  // заказ, счёт на девять позиций.
   {
     key: 'proposal_ready',
     matched: 9,
@@ -76,6 +77,17 @@ const STATES = [
     matched: 9,
     tenth: 'matched',
     invoice: 'approved',
+    payment: 'unpaid',
+    action: 'pay',
+  },
+  // Замену отклонили: позиция не вошла в заказ по решению покупателя.
+  // Демо-ключ при этом ведёт на тот же этап proposal_ready.
+  {
+    key: 'proposal_ready_declined',
+    statusKey: 'proposal_ready',
+    matched: 9,
+    tenth: 'declined',
+    invoice: 'main',
     payment: 'unpaid',
     action: 'pay',
   },
@@ -161,7 +173,7 @@ function buildResponse(state) {
       id: `ord_${SOURCE.number}`,
       number: SOURCE.number,
       status: {
-        key: state.key,
+        key: state.statusKey ?? state.key,
         requiresAction: state.action !== null,
         ...(reason === undefined ? {} : { reason }),
       },

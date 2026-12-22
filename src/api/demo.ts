@@ -3,6 +3,7 @@
  * файл-ответ запросить. Настоящий API это не меняет: там состояние приходит
  * само, а `?state=` остаётся только демо-рычагом.
  */
+import type { OrderStageKey } from '../domain/status';
 
 export const DEMO_STATE_KEYS = [
   'received',
@@ -13,12 +14,17 @@ export const DEMO_STATE_KEYS = [
   'paid_preparing',
   'shipped',
   'cancelled',
+  /*
+   * Демо-ключ, а не этап: тот же proposal_ready, но позиция исключена по
+   * решению покупателя, а не потому что товар и замена не нашлись.
+   */
+  'proposal_ready_declined',
 ] as const;
 
 export type DemoStateKey = (typeof DEMO_STATE_KEYS)[number];
 
 /**
- * Группы для переключателя: восемь состояний подряд читаются как список
+ * Группы для переключателя: состояния подряд читаются как список
  * равноправных вариантов, а покупатель проходит по ним по порядку.
  */
 export const DEMO_STATE_GROUPS: ReadonlyArray<{
@@ -27,9 +33,17 @@ export const DEMO_STATE_GROUPS: ReadonlyArray<{
 }> = [
   { title: 'В работе', keys: ['received', 'sourcing'] },
   { title: 'Согласование', keys: ['awaiting_approval'] },
-  { title: 'Предложение', keys: ['proposal_ready', 'proposal_ready_approved'] },
+  {
+    title: 'Предложение',
+    keys: ['proposal_ready', 'proposal_ready_approved', 'proposal_ready_declined'],
+  },
   { title: 'Завершено', keys: ['paid_preparing', 'shipped', 'cancelled'] },
 ];
+
+/** Этап заявки для демо-ключа: у отказа от замены он тот же, что у счёта. */
+export function demoStateStageKey(state: DemoStateKey): OrderStageKey {
+  return state === 'proposal_ready_declined' ? 'proposal_ready' : state;
+}
 
 export const DEFAULT_DEMO_STATE: DemoStateKey = 'proposal_ready';
 

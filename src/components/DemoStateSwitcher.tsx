@@ -1,19 +1,23 @@
-import { DEMO_STATE_GROUPS } from '../api/demo';
-import { getStateLabel, isOrderStageKey, type OrderStageKey } from '../domain/status';
+import { DEMO_STATE_GROUPS, isDemoStateKey, type DemoStateKey } from '../api/demo';
+import { getStateLabel } from '../domain/status';
 
 interface DemoStateSwitcherProps {
-  stage: OrderStageKey;
-  onChange: (stage: OrderStageKey) => void;
+  stage: DemoStateKey;
+  onChange: (stage: DemoStateKey) => void;
   /** header — селект в шапке; inline — блок в потоке на телефоне. */
   variant?: 'header' | 'inline';
 }
 
 interface StateSelectProps {
   id: string;
-  stage: OrderStageKey;
-  onChange: (stage: OrderStageKey) => void;
+  stage: DemoStateKey;
+  onChange: (stage: DemoStateKey) => void;
   testId: string;
   className: string;
+}
+
+function optionLabel(key: DemoStateKey): string {
+  return key === 'proposal_ready_declined' ? 'Счёт готов · отказ от замены' : getStateLabel(key);
 }
 
 function StateSelect({ id, stage, onChange, testId, className }: StateSelectProps) {
@@ -25,7 +29,7 @@ function StateSelect({ id, stage, onChange, testId, className }: StateSelectProp
       onChange={(event) => {
         const next = event.target.value;
 
-        if (isOrderStageKey(next)) {
+        if (isDemoStateKey(next)) {
           onChange(next);
         }
       }}
@@ -35,7 +39,7 @@ function StateSelect({ id, stage, onChange, testId, className }: StateSelectProp
         <optgroup key={group.title} label={group.title}>
           {group.keys.map((key) => (
             <option key={key} value={key}>
-              {getStateLabel(key)}
+              {optionLabel(key)}
             </option>
           ))}
         </optgroup>

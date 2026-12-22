@@ -21,7 +21,7 @@ test.describe('страница заявки', () => {
     const excluded = page.getByTestId('excluded-items');
 
     await expect(excluded).toContainText('Тройник DN160/110 45°');
-    await expect(excluded).toContainText('не удалось подобрать');
+    await expect(excluded).toContainText('не удалось подобрать товар и замену');
     await expect(page.getByTestId('pending-items')).toHaveCount(0);
 
     await expect(page.getByText('ООО Учебный покупатель')).toBeVisible();

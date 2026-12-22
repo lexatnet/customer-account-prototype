@@ -96,6 +96,48 @@ describe('итоги', () => {
     });
   });
 
+  it('несколько замен не входят в итог, пока их не согласовали', () => {
+    const first = makeOrder().items[0];
+
+    if (!first) {
+      throw new Error('в тестовой заявке нет позиций');
+    }
+
+    const substitutions: Order['items'] = [
+      {
+        id: 2,
+        clientName: 'Отвод DN110 45°',
+        quantity: 1,
+        unit: 'шт.',
+        status: 'substitution',
+        supplierName: 'Отвод ПВХ DN110 45°',
+        supplierSku: 'DEMO-202',
+        unitPriceKopecks: 50_000,
+        lineTotalKopecks: 50_000,
+        eta: { minDays: 2, maxDays: 3 },
+        reasonCode: 'not_exact_match',
+      },
+      {
+        id: 3,
+        clientName: 'Муфта DN110',
+        quantity: 2,
+        unit: 'шт.',
+        status: 'substitution',
+        supplierName: 'Муфта ПВХ DN110',
+        supplierSku: 'DEMO-203',
+        unitPriceKopecks: 30_000,
+        lineTotalKopecks: 60_000,
+        eta: { minDays: 3, maxDays: 5 },
+        reasonCode: 'not_exact_match',
+      },
+    ];
+    const totals = getTotals(makeOrder({ items: [first, ...substitutions] }));
+
+    expect(totals.substitutionCount).toBe(2);
+    expect(totals.matchedCount).toBe(1);
+    expect(totals.totalKopecks).toBe(200_000);
+  });
+
   it('пустая заявка даёт нулевой итог', () => {
     const totals = getTotals(makeOrder({ items: [] }));
 

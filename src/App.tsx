@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 
 import { DEMO_ORDER_NUMBER } from './api';
-import { DEFAULT_DEMO_STATE, demoOrderPath, isDemoStateKey, type DemoStateKey } from './api/demo';
+import {
+  DEFAULT_DEMO_STATE,
+  demoOrderPath,
+  demoStateStageKey,
+  isDemoStateKey,
+  type DemoStateKey,
+} from './api/demo';
 import { toOrder } from './api/mapper';
 import { ActionBanner } from './components/ActionBanner';
 import { ApprovalPanel } from './components/ApprovalPanel';
@@ -166,17 +172,27 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
 
         {stage === null ? null : (
           <div className="mt-4 empty:hidden">
-            <ActionBanner stage={stage} requiresAction={order.requiresAction} />
+            <ActionBanner
+              stage={stage}
+              requiresAction={order.requiresAction}
+              substitutionCount={substitutions.length}
+            />
           </div>
         )}
       </section>
 
-      <InvoiceCard invoice={order.invoice} totals={totals} stage={stage ?? demoState} />
+      <InvoiceCard
+        invoice={order.invoice}
+        totals={totals}
+        stage={stage ?? demoStateStageKey(demoState)}
+      />
 
       <ApprovalPanel
         items={substitutions}
-        onDecide={(decision) =>
-          onChangeDemoState(decision === 'approve' ? 'proposal_ready_approved' : 'proposal_ready')
+        onDecide={(_itemId, decision) =>
+          onChangeDemoState(
+            decision === 'approve' ? 'proposal_ready_approved' : 'proposal_ready_declined',
+          )
         }
       />
 

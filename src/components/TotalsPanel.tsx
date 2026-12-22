@@ -33,7 +33,11 @@ export function TotalsPanel({ totals, stage }: TotalsPanelProps) {
             ещё без цены. В счёт и в итог входят только подобранные позиции.
           </p>
         ) : totals.substitutionCount > 0 ? (
-          <p>Замена не входит в итог, пока вы её не согласуете.</p>
+          <p>
+            {totals.substitutionCount > 1
+              ? 'Замены не входят в итог, пока вы их не согласуете.'
+              : 'Замена не входит в итог, пока вы её не согласуете.'}
+          </p>
         ) : totals.excludedCount > 0 ? (
           <p>
             Итог окончательный: в заказе{' '}

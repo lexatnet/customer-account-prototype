@@ -65,6 +65,38 @@ function positionsAfterIz(count: number): string {
   return pluralRu(count, 'позиции', 'позиций', 'позиций');
 }
 
+/** Дательный падеж после «по»: «по 1 позиции», «по 2 позициям». */
+function positionsBy(count: number): string {
+  return pluralRu(count, 'позиции', 'позициям', 'позициям');
+}
+
+/**
+ * Позиция, по которой не нашлось ни точного товара, ни замены. Общая фраза для
+ * описаний подбора и согласования: иначе состояние обещало бы аналог, которого
+ * нет.
+ */
+function noAnalogueClause(count: number): string {
+  const subject = count === 1 ? 'она' : 'они';
+  const verb = count === 1 ? 'не войдёт' : 'не войдут';
+
+  return `по ${count} ${positionsBy(count)} товар и замену подобрать не удалось — ${subject} ${verb} в заказ`;
+}
+
+function sourcingDescription(facts: StatusFacts): string {
+  const base = `Подобрано ${facts.matchedCount} из ${facts.totalCount} ${positionsAfterIz(facts.totalCount)}`;
+  const tail: string[] = [];
+
+  if (facts.sourcingCount > 0 || facts.excludedCount === 0) {
+    tail.push('по остальным ищем поставщика');
+  }
+
+  if (facts.excludedCount > 0) {
+    tail.push(noAnalogueClause(facts.excludedCount));
+  }
+
+  return `${base}, ${tail.join('; ')}.`;
+}
+
 interface StateText {
   /** Подпись в демо-переключателе и служебных местах. */
   label: string;
@@ -87,7 +119,7 @@ const STATE_TEXTS: Record<OrderStageKey, StateText> = {
     description: (facts) =>
       facts.totalCount === 0
         ? 'Подбираем товары у поставщиков, по остальным ищем поставщика.'
-        : `Подобрано ${facts.matchedCount} из ${facts.totalCount} ${positionsAfterIz(facts.totalCount)}, по остальным ищем поставщика.`,
+        : sourcingDescription(facts),
     nextHint: 'пришлём предложение и счёт.',
   },
   proposal_ready: {
@@ -115,10 +147,26 @@ const STATE_TEXTS: Record<OrderStageKey, StateText> = {
   awaiting_approval: {
     label: 'Согласование замены',
     title: 'Согласование замены',
-    description: (facts) =>
-      facts.substitutionCount > 0
-        ? `По ${facts.substitutionCount} ${pluralRu(facts.substitutionCount, 'позиции', 'позициям', 'позициям')} точного совпадения нет — предлагаем аналог.`
-        : 'Точного совпадения по позициям из списка ниже нет — предлагаем аналог.',
+    description: (facts) => {
+      const parts: string[] = [];
+
+      if (facts.substitutionCount > 0) {
+        const analogWord = facts.substitutionCount > 1 ? 'аналоги' : 'аналог';
+
+        parts.push(
+          `По ${facts.substitutionCount} ${positionsBy(facts.substitutionCount)} точного совпадения нет — предлагаем ${analogWord}.`,
+        );
+      }
+
+      if (facts.excludedCount > 0) {
+        const clause = noAnalogueClause(facts.excludedCount);
+
+        parts.push(`${clause.charAt(0).toUpperCase()}${clause.slice(1)}.`);
+      }
+
+      // Нет ни замен, ни исключённых: аналога тоже не нашлось — не обещаем его.
+      return parts.length > 0 ? parts.join(' ') : 'Товар и замену подобрать не удалось.';
+    },
     nextHint: 'Согласуйте замену или откажитесь от неё.',
   },
   proposal_ready_approved: {
