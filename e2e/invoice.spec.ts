@@ -16,7 +16,7 @@ test.describe('счёт', () => {
   });
 
   test('кнопка скачивания отдаёт учебный счёт', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
@@ -38,7 +38,7 @@ test.describe('счёт', () => {
   });
 
   test('до подбора позиций счёта нет, но объяснено почему', async ({ page }) => {
-    await page.goto('/?state=sourcing');
+    await page.goto('./?state=sourcing');
 
     await expect(page.getByTestId('invoice-download')).toHaveCount(0);
     await expect(page.getByTestId('invoice-card')).toContainText('Счёт появится');

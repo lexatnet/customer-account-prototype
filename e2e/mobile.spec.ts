@@ -4,7 +4,7 @@ test.describe('телефон', () => {
   test.skip(({ isMobile }) => !isMobile, 'проверки только для мобильного проекта');
 
   test('нет горизонтальной прокрутки и мелкого текста', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     const metrics = await page.evaluate(() => {
       const visible = (element: Element) => element.getClientRects().length > 0;
@@ -31,7 +31,7 @@ test.describe('телефон', () => {
   });
 
   test('итог и счёт доступны без прокрутки до конца', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     const stickyTotal = page.getByTestId('sticky-total');
 
@@ -48,7 +48,7 @@ test.describe('телефон', () => {
   });
 
   test('таблицы на телефоне нет, позиции — карточками', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     await expect(page.getByTestId('items-table')).toBeHidden();
     await expect(page.locator('ul.divide-y > li')).toHaveCount(9);

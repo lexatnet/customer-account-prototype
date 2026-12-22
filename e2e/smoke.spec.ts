@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('страница заявки', () => {
   test('показывает номер, статус, позиции, итог и реквизиты', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     await expect(page).toHaveTitle(/Заявка №853933/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заявка №853933');
@@ -30,7 +30,7 @@ test.describe('страница заявки', () => {
   });
 
   test('на каждом этапе показывает, что происходит и что дальше', async ({ page }) => {
-    await page.goto('/?state=sourcing');
+    await page.goto('./?state=sourcing');
 
     const current = page.locator('li[aria-current="step"]');
 
@@ -40,7 +40,7 @@ test.describe('страница заявки', () => {
   });
 
   test('неподобранная позиция не выглядит бесплатной', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     const pending = page.getByTestId('pending-items');
 

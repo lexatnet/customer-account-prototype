@@ -15,13 +15,13 @@ async function seriousViolations(page: Page) {
 
 test.describe('доступность', () => {
   test('основная страница без критичных нарушений', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     expect(await seriousViolations(page)).toEqual([]);
   });
 
   test('состояние с требованием действия без критичных нарушений', async ({ page }) => {
-    await page.goto('/?state=needs_clarification');
+    await page.goto('./?state=needs_clarification');
 
     expect(await seriousViolations(page)).toEqual([]);
   });

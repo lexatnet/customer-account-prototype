@@ -80,7 +80,7 @@ const STATES: ExpectedState[] = [
 
 for (const state of STATES) {
   test(`состояние ${state.key}: ${state.title}`, async ({ page }) => {
-    await page.goto(`/?state=${state.key}`);
+    await page.goto(`./?state=${state.key}`);
 
     await expect(page.getByText(state.title).first()).toBeVisible();
 
@@ -109,7 +109,7 @@ test.describe('переключение состояний', () => {
   test('панель на десктопе меняет состояние и адрес', async ({ page, isMobile }) => {
     test.skip(isMobile, 'на телефоне переключатель — селект, он проверяется отдельно');
 
-    await page.goto('/?state=received');
+    await page.goto('./?state=received');
     await page.getByTestId('demo-switcher').click();
     await page.getByRole('button', { name: 'Сборка' }).click();
 
@@ -121,7 +121,7 @@ test.describe('переключение состояний', () => {
   test('селект на телефоне меняет состояние и адрес', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'селект показывается только на телефоне');
 
-    await page.goto('/?state=received');
+    await page.goto('./?state=received');
     await page.locator('#demo-state').selectOption('shipped');
 
     await expect(page).toHaveURL(/\?state=shipped$/);
@@ -129,7 +129,7 @@ test.describe('переключение состояний', () => {
   });
 
   test('неизвестное состояние падает на готовое предложение', async ({ page }) => {
-    await page.goto('/?state=nonsense');
+    await page.goto('./?state=nonsense');
 
     await expect(page.locator('li[aria-current="step"]')).toContainText('Оплата');
     await expect(page.getByText('Счёт готов, ждём оплату').first()).toBeVisible();
@@ -138,7 +138,7 @@ test.describe('переключение состояний', () => {
 
 test.describe('вне цепочки', () => {
   test('уточнение показывает паузу на подборе, а не пустую цепочку', async ({ page }) => {
-    await page.goto('/?state=needs_clarification');
+    await page.goto('./?state=needs_clarification');
 
     const current = page.locator('li[aria-current="step"]');
 
@@ -149,7 +149,7 @@ test.describe('вне цепочки', () => {
   });
 
   test('отмена не обещает продолжения: цепочки нет, есть объяснение', async ({ page }) => {
-    await page.goto('/?state=cancelled');
+    await page.goto('./?state=cancelled');
 
     await expect(page.locator('ol[aria-label="Этапы обработки заявки"]')).toHaveCount(0);
     await expect(page.locator('li[aria-current="step"]')).toHaveCount(0);
