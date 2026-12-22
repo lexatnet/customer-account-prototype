@@ -297,7 +297,7 @@ docker compose ps                # Up (healthy)
 
 ```bash
 scripts/deploy-image.sh          # тег = SHA коммита, tar + sha256, готовые команды
-docker load -i ".tmp/customer-account-prototype-$(git rev-parse --short=12 HEAD).tar"
+docker load -i ".tmp/customer-account-prototype-$(git rev-parse HEAD).tar"
 docker compose up -d             # на сервере, рядом с compose из репозитория
 ```
 

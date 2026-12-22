@@ -18,7 +18,7 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
-SHA="$(git rev-parse --short=12 HEAD)"
+SHA="$(git rev-parse HEAD)"
 TAG="customer-account-prototype:$SHA"
 
 if [ "${1:-}" = "--check" ]; then
