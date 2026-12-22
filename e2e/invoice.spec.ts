@@ -3,8 +3,12 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-const PDF_BYTES = 37_985;
+const PDF_BYTES = 37_977;
 const APPROVED_PDF_BYTES = 38_159;
+
+const SOURCE_ITEMS = (
+  JSON.parse(readFileSync('materials/order.json', 'utf8')) as { items: Array<{ id: number }> }
+).items;
 
 const HAS_PDFTOTEXT = (() => {
   try {
@@ -83,6 +87,49 @@ test.describe('счёт', () => {
 
     expect(text).not.toContain('ожидает подбора');
     expect(text).toContain('не вошла в заказ');
+  });
+
+  test('число позиций в подзаголовке совпадает с числом строк счёта', async ({
+    request,
+    baseURL,
+  }) => {
+    test.skip(!HAS_PDFTOTEXT, 'pdftotext не установлен');
+
+    const lastItem = SOURCE_ITEMS[SOURCE_ITEMS.length - 1];
+
+    if (lastItem === undefined) {
+      throw new Error('в materials/order.json нет позиций');
+    }
+
+    const excludedId = lastItem.id;
+
+    for (const { name, subtitle, rows, clause } of [
+      {
+        name: 'invoice-demo.pdf',
+        subtitle: /· (\d+) позиц/,
+        rows: 9,
+        clause: `позиция ${excludedId} не вошла в заказ`,
+      },
+      {
+        name: 'invoice-demo-approved.pdf',
+        subtitle: /в заказе (\d+) позиц/,
+        rows: 10,
+        clause: 'замена согласована',
+      },
+    ]) {
+      const response = await request.get(new URL(`invoice/${name}`, baseURL).href);
+      const file = test.info().outputPath(name);
+
+      writeFileSync(file, await response.body());
+
+      const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
+      const stated = Number(subtitle.exec(text)?.[1]);
+      const rowCount = (text.match(/арт\. /g) ?? []).length;
+
+      expect(stated).toBe(rows);
+      expect(rowCount).toBe(rows);
+      expect(text).toContain(clause);
+    }
   });
 
   test('до подбора позиций счёта нет, но объяснено почему', async ({ page }) => {

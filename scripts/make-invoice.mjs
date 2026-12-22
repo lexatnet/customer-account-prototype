@@ -2,13 +2,14 @@
 /**
  * Генератор двух учебных счетов из той же модели, что и моки API.
  *
- * `public/invoice/invoice-demo.pdf` — финальный счёт на 9 позиций: десятая
- * позиция не вошла в заказ, подбор закрыт. Приложенный к заданию PDF лежит
- * в `materials/invoice-demo.pdf` и не отдаётся демо: его сноска обещает
- * продолжающийся подбор, а на шаге «Счёт готов» это уже неправда.
+ * `public/invoice/invoice-demo.pdf` — финальный счёт по подобранным позициям:
+ * позиции, которые не удалось подобрать, в него не входят, подбор закрыт.
+ * Приложенный к заданию PDF лежит в `materials/invoice-demo.pdf` и не отдаётся
+ * демо: его сноска обещает продолжающийся подбор, а на шаге «Счёт готов» это
+ * уже неправда.
  *
- * `public/invoice/invoice-demo-approved.pdf` — второй счёт на 10 позиций:
- * замена согласована, сумма 148 986 ₽.
+ * `public/invoice/invoice-demo-approved.pdf` — счёт после согласования замены:
+ * все позиции заказа в счёте, сумма сходится по строкам.
  *
  * Рендерим HTML в PDF через chromium из Playwright. В CI этот скрипт не
  * запускается: готовые файлы лежат в репозитории, пересобрать — `pnpm invoice:pdf`.
@@ -40,6 +41,59 @@ function loadChromium() {
   }
 
   return require(join(store, dir, 'node_modules/playwright-core')).chromium;
+}
+
+function pluralRu(count, one, few, many) {
+  const abs = Math.abs(count);
+  const mod10 = abs % 10;
+  const mod100 = abs % 100;
+
+  if (mod10 === 1 && mod100 !== 11) {
+    return one;
+  }
+
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return few;
+  }
+
+  return many;
+}
+
+/** «9 позиций» — именительный падеж для подзаголовка. */
+function positions(count) {
+  return `${count} ${pluralRu(count, 'позиция', 'позиции', 'позиций')}`;
+}
+
+/** «на 9 позиций» — винительный падеж для подписи счёта. */
+function positionsFor(count) {
+  return `${count} ${pluralRu(count, 'позицию', 'позиции', 'позиций')}`;
+}
+
+/** «позиция 10 не вошла в заказ» / «позиции 10, 11 не вошли в заказ». */
+function excludedClause(excluded) {
+  const ids = excluded.map((item) => item.id).join(', ');
+
+  return `${pluralRu(excluded.length, 'позиция', 'позиции', 'позиций')} ${ids} ${
+    excluded.length === 1 ? 'не вошла' : 'не вошли'
+  } в заказ`;
+}
+
+function capitalize(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * Chromium пишет в PDF время сборки. Без нормализации повторный `invoice:pdf`
+ * меняет байты, и сверка размера в e2e падает на ровном месте. Дата
+ * фиксированная и той же длины, поэтому смещения в xref не сдвигаются.
+ */
+function normalizePdf(buffer) {
+  const fixedDate = "D:20260101000000+00'00'";
+
+  return Buffer.from(
+    buffer.toString('latin1').replace(/D:\d{14}\+\d{2}'\d{2}'/g, fixedDate),
+    'latin1',
+  );
 }
 
 function buildRows(items, { markSubstitution }) {
@@ -168,9 +222,14 @@ function renderHtml({ number, subtitle, items, total, footer, markSubstitution }
 </html>`;
 }
 
-const mainItems = buildItems({ matched: 9, tenth: 'excluded' }).filter(
-  (item) => item.state === 'matched',
-);
+const mainAll = buildItems({ matched: 9, tenth: 'excluded' });
+const mainItems = mainAll.filter((item) => item.state === 'matched');
+const mainExcluded = mainAll.filter((item) => item.state !== 'matched');
+
+if (mainExcluded.length === 0) {
+  throw new Error('в финальном счёте нет исключённых позиций — сноске нечего объяснять');
+}
+
 const mainTotal = sumLines(mainItems);
 
 if (mainTotal !== BASE_AMOUNT) {
@@ -178,6 +237,12 @@ if (mainTotal !== BASE_AMOUNT) {
 }
 
 const approvedItems = buildItems({ matched: 9, tenth: 'matched' });
+const replacement = approvedItems.find((item) => item.id === SUBSTITUTION_ITEM_ID);
+
+if (replacement === undefined) {
+  throw new Error(`в согласованном счёте нет замены по позиции ${SUBSTITUTION_ITEM_ID}`);
+}
+
 const approvedTotal = sumLines(approvedItems);
 
 if (approvedTotal !== APPROVED_AMOUNT) {
@@ -189,29 +254,30 @@ const invoices = [
     file: join(ROOT, 'public/invoice/invoice-demo.pdf'),
     html: renderHtml({
       number: INVOICES.main.number,
-      subtitle: `Заявка №${SOURCE.number} · девять позиций, позиция 10 не вошла в заказ`,
+      subtitle: `Заявка №${SOURCE.number} · ${positions(mainItems.length)}, ${excludedClause(mainExcluded)}`,
       items: mainItems,
       total: mainTotal,
       markSubstitution: false,
       footer:
-        'Позиция 10 не вошла в заказ: подбор закрыт, в счёт и итог не включена. ' +
+        `${capitalize(excludedClause(mainExcluded))}: подбор закрыт, ` +
+        `${mainExcluded.length === 1 ? 'в счёт и итог не включена' : 'в счёт и итог не включены'}. ` +
         'НДС отдельной строкой не выделяется. Учебный документ.',
     }),
-    label: 'финальный счёт на 9 позиций',
+    label: `финальный счёт на ${positionsFor(mainItems.length)}`,
   },
   {
     file: join(ROOT, 'public/invoice/invoice-demo-approved.pdf'),
     html: renderHtml({
       number: INVOICES.approved.number,
-      subtitle: `Заявка №${SOURCE.number} · замена согласована, в заказе 10 позиций`,
+      subtitle: `Заявка №${SOURCE.number} · замена согласована, в заказе ${positions(approvedItems.length)}`,
       items: approvedItems,
       total: approvedTotal,
       markSubstitution: true,
       footer:
-        'Позиция 10 подобрана заменой: точного совпадения не было, замена согласована ' +
-        'покупателем. НДС отдельной строкой не выделяется. Учебный документ.',
+        `Позиция ${replacement.id} подобрана заменой: точного совпадения не было, замена ` +
+        'согласована покупателем. НДС отдельной строкой не выделяется. Учебный документ.',
     }),
-    label: 'счёт с заменой на 10 позиций',
+    label: `счёт с заменой на ${positionsFor(approvedItems.length)}`,
   },
 ];
 
@@ -231,9 +297,11 @@ for (const invoice of invoices) {
 
   await page.close();
   mkdirSync(dirname(invoice.file), { recursive: true });
-  writeFileSync(invoice.file, pdf);
 
-  console.log(`${invoice.label}: ${invoice.file} (${pdf.length} Б)`);
+  const normalized = normalizePdf(pdf);
+  writeFileSync(invoice.file, normalized);
+
+  console.log(`${invoice.label}: ${invoice.file} (${normalized.length} Б)`);
 }
 
 await browser.close();
