@@ -45,15 +45,15 @@ export const ORDER_STAGES: readonly StageDescriptor[] = [
   },
   {
     key: 'proposal_ready',
-    label: 'Предложение',
-    title: 'Предложение готово',
+    label: 'Оплата',
+    title: 'Счёт готов, ждём оплату',
     description: 'Подобрано 9 из 10 позиций, счёт сформирован.',
-    nextHint: 'Проверьте позиции и оплатите счёт — после оплаты соберём заказ.',
+    nextHint: 'После оплаты соберём заказ и передадим в доставку.',
   },
   {
     key: 'paid_preparing',
-    label: 'Оплата и сборка',
-    title: 'Оплачено, готовим отгрузку',
+    label: 'Сборка',
+    title: 'Готовим отгрузку',
     description: 'Оплата получена, собираем заказ на складе.',
     nextHint: 'Дальше передадим заказ в доставку.',
   },
@@ -174,4 +174,17 @@ export function isInvoiceAvailable(key: OrderStageKey): boolean {
  */
 export function getPaymentStatusForStage(stage: OrderStageKey, base: PaymentStatus): PaymentStatus {
   return stage === 'paid_preparing' || stage === 'shipped' ? 'paid' : base;
+}
+
+/**
+ * Где цепочка встала на паузу. Уточнение возникает в подборе: по одной
+ * позиции нужно решение покупателя, остальные уже подобраны.
+ */
+export function getPausedAt(key: OrderStageKey): ProcessingStageKey | null {
+  return key === 'needs_clarification' ? 'sourcing' : null;
+}
+
+/** Отменённая заявка цепочку не проходит: показывать её — обещать продолжение. */
+export function isChainStopped(key: OrderStageKey): boolean {
+  return key === 'cancelled';
 }

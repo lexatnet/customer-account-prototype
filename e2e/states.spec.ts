@@ -1,0 +1,158 @@
+import { expect, test } from '@playwright/test';
+
+interface ExpectedState {
+  key: string;
+  title: string;
+  /** Текущий шаг цепочки; null — цепочки нет (отмена). */
+  step: string | null;
+  /** Показывается ли цепочка этапов вообще. */
+  chain: boolean;
+  banner: string | null;
+  invoice: boolean;
+  payment: string;
+}
+
+const STATES: ExpectedState[] = [
+  {
+    key: 'received',
+    title: 'Заявка получена',
+    step: 'Получена',
+    chain: true,
+    banner: null,
+    invoice: false,
+    payment: 'Не оплачен',
+  },
+  {
+    key: 'sourcing',
+    title: 'Подбираем товары',
+    step: 'Подбор',
+    chain: true,
+    banner: null,
+    invoice: false,
+    payment: 'Не оплачен',
+  },
+  {
+    key: 'proposal_ready',
+    title: 'Счёт готов, ждём оплату',
+    step: 'Оплата',
+    chain: true,
+    banner: 'Нужно ваше действие',
+    invoice: true,
+    payment: 'Не оплачен',
+  },
+  {
+    key: 'paid_preparing',
+    title: 'Готовим отгрузку',
+    step: 'Сборка',
+    chain: true,
+    banner: null,
+    invoice: true,
+    payment: 'Оплачен',
+  },
+  {
+    key: 'shipped',
+    title: 'Заказ отгружен',
+    step: 'Отгружено',
+    chain: true,
+    banner: null,
+    invoice: true,
+    payment: 'Оплачен',
+  },
+  {
+    key: 'needs_clarification',
+    title: 'Нужно ваше уточнение',
+    step: 'Подбор',
+    chain: true,
+    banner: 'Нужно ваше уточнение',
+    invoice: false,
+    payment: 'Не оплачен',
+  },
+  {
+    key: 'cancelled',
+    title: 'Заявка отменена',
+    step: null,
+    chain: false,
+    banner: null,
+    invoice: false,
+    payment: 'Не оплачен',
+  },
+];
+
+for (const state of STATES) {
+  test(`состояние ${state.key}: ${state.title}`, async ({ page }) => {
+    await page.goto(`/?state=${state.key}`);
+
+    await expect(page.getByText(state.title).first()).toBeVisible();
+
+    const current = page.locator('li[aria-current="step"]');
+
+    if (!state.chain) {
+      await expect(page.locator('ol[aria-label="Этапы обработки заявки"]')).toHaveCount(0);
+      await expect(page.getByTestId('cancelled-notice')).toBeVisible();
+    } else {
+      await expect(current).toHaveCount(1);
+      await expect(current).toContainText(state.step ?? '');
+    }
+
+    if (state.banner === null) {
+      await expect(page.getByRole('status')).toHaveCount(0);
+    } else {
+      await expect(page.getByRole('status')).toContainText(state.banner);
+    }
+
+    await expect(page.getByTestId('invoice-download')).toHaveCount(state.invoice ? 1 : 0);
+    await expect(page.getByText(state.payment).first()).toBeVisible();
+  });
+}
+
+test.describe('переключение состояний', () => {
+  test('панель на десктопе меняет состояние и адрес', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'на телефоне переключатель — селект, он проверяется отдельно');
+
+    await page.goto('/?state=received');
+    await page.getByTestId('demo-switcher').click();
+    await page.getByRole('button', { name: 'Сборка' }).click();
+
+    await expect(page).toHaveURL(/\?state=paid_preparing$/);
+    await expect(page.locator('li[aria-current="step"]')).toContainText('Сборка');
+    await expect(page.getByText('Оплачен').first()).toBeVisible();
+  });
+
+  test('селект на телефоне меняет состояние и адрес', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'селект показывается только на телефоне');
+
+    await page.goto('/?state=received');
+    await page.locator('#demo-state').selectOption('shipped');
+
+    await expect(page).toHaveURL(/\?state=shipped$/);
+    await expect(page.locator('li[aria-current="step"]')).toContainText('Отгружено');
+  });
+
+  test('неизвестное состояние падает на готовое предложение', async ({ page }) => {
+    await page.goto('/?state=nonsense');
+
+    await expect(page.locator('li[aria-current="step"]')).toContainText('Оплата');
+    await expect(page.getByText('Счёт готов, ждём оплату').first()).toBeVisible();
+  });
+});
+
+test.describe('вне цепочки', () => {
+  test('уточнение показывает паузу на подборе, а не пустую цепочку', async ({ page }) => {
+    await page.goto('/?state=needs_clarification');
+
+    const current = page.locator('li[aria-current="step"]');
+
+    await expect(current).toContainText('Подбор');
+    await expect(current).toContainText('на паузе');
+    await expect(page.getByText('Получена').first()).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('По одной позиции нужно ваше решение');
+  });
+
+  test('отмена не обещает продолжения: цепочки нет, есть объяснение', async ({ page }) => {
+    await page.goto('/?state=cancelled');
+
+    await expect(page.locator('ol[aria-label="Этапы обработки заявки"]')).toHaveCount(0);
+    await expect(page.locator('li[aria-current="step"]')).toHaveCount(0);
+    await expect(page.getByTestId('cancelled-notice')).toContainText('оформите новую');
+  });
+});

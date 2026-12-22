@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('страница заявки', () => {
+  test('показывает номер, статус, позиции, итог и реквизиты', async ({ page, isMobile }) => {
+    await page.goto('/');
+
+    await expect(page).toHaveTitle(/Заявка №853933/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заявка №853933');
+    await expect(page.getByText('Счёт готов, ждём оплату').first()).toBeVisible();
+
+    const itemRows = isMobile
+      ? page.locator('ul.divide-y > li')
+      : page.locator('[data-testid="items-table"] tbody tr');
+
+    await expect(itemRows).toHaveCount(9);
+
+    await expect(page.getByTestId('order-total')).toHaveText(/131\s786\s₽/);
+    await expect(page.getByText('Итого по 9 из 10 позиций').first()).toBeVisible();
+
+    const pending = page.getByTestId('pending-items');
+
+    await expect(pending).toContainText('Тройник DN160/110 45°');
+    await expect(pending).toContainText('Цена: —');
+    await expect(pending).toContainText('Срок: уточняется');
+
+    await expect(page.getByText('ООО Учебный покупатель')).toBeVisible();
+    await expect(page.getByText('0000000000')).toBeVisible();
+
+    await expect(page.getByRole('status')).toContainText('Нужно ваше действие');
+  });
+
+  test('на каждом этапе показывает, что происходит и что дальше', async ({ page }) => {
+    await page.goto('/?state=sourcing');
+
+    const current = page.locator('li[aria-current="step"]');
+
+    await expect(current).toHaveCount(1);
+    await expect(current).toContainText('Подбор');
+    await expect(page.getByText('Ищем позиции у поставщиков')).toBeVisible();
+  });
+
+  test('неподобранная позиция не выглядит бесплатной', async ({ page }) => {
+    await page.goto('/');
+
+    const pending = page.getByTestId('pending-items');
+
+    await expect(pending).toContainText('не входит в счёт и в итог');
+    await expect(pending).not.toContainText('0,00');
+  });
+});

@@ -5,6 +5,7 @@ import {
   ORDER_STAGE_KEYS,
   ORDER_STAGES,
   getNextStepText,
+  getPausedAt,
   getPaymentLabel,
   getPaymentStatusForStage,
   getStage,
@@ -13,6 +14,7 @@ import {
   getStateLabel,
   getStateTitle,
   isActionRequired,
+  isChainStopped,
   isInvoiceAvailable,
   isProcessingStage,
   parseOrderStage,
@@ -59,9 +61,17 @@ describe('цепочка статусов', () => {
   it('этап цепочки описывает текущее состояние и следующий шаг', () => {
     const stage = getStage('proposal_ready');
 
-    expect(stage?.title).toBe('Предложение готово');
+    expect(stage?.label).toBe('Оплата');
+    expect(stage?.title).toBe('Счёт готов, ждём оплату');
     expect(stage?.description).toContain('9 из 10');
-    expect(stage?.nextHint).toContain('оплатите счёт');
+    expect(stage?.nextHint).toContain('После оплаты');
+  });
+
+  it('цепочка называет состояния обработки, оплата живёт в бейдже', () => {
+    const labels = ORDER_STAGES.map((stage) => stage.label);
+
+    expect(labels).toEqual(['Получена', 'Подбор', 'Оплата', 'Сборка', 'Отгружено']);
+    expect(ORDER_STAGES.filter((stage) => stage.title.includes('Оплачено'))).toEqual([]);
   });
 });
 
@@ -114,5 +124,24 @@ describe('состояние заявки в интерфейсе', () => {
     expect(getPaymentStatusForStage('needs_clarification', 'unpaid')).toBe('unpaid');
     expect(getPaymentStatusForStage('paid_preparing', 'unpaid')).toBe('paid');
     expect(getPaymentStatusForStage('shipped', 'unpaid')).toBe('paid');
+  });
+});
+
+describe('пауза и остановка цепочки', () => {
+  it('уточнение ставит цепочку на паузу на этапе подбора', () => {
+    expect(getPausedAt('needs_clarification')).toBe('sourcing');
+    expect(getStageIndex('sourcing')).toBe(1);
+  });
+
+  it('пауза есть только у уточнения', () => {
+    const paused = ORDER_STAGE_KEYS.filter((key) => getPausedAt(key) !== null);
+
+    expect(paused).toEqual(['needs_clarification']);
+  });
+
+  it('отмена останавливает цепочку целиком', () => {
+    expect(ORDER_STAGE_KEYS.filter(isChainStopped)).toEqual(['cancelled']);
+    expect(isChainStopped('needs_clarification')).toBe(false);
+    expect(isChainStopped('proposal_ready')).toBe(false);
   });
 });

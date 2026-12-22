@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import orderData from './data/order.json';
 import { ActionBanner } from './components/ActionBanner';
+import { CancelledNotice } from './components/CancelledNotice';
 import { DemoStateSwitcher } from './components/DemoStateSwitcher';
 import { InvoiceCard } from './components/InvoiceCard';
 import { ItemCards } from './components/ItemCards';
@@ -15,8 +16,10 @@ import { getMatchedItems, getPendingItems, getTotals } from './domain/order';
 import {
   DEFAULT_STAGE,
   getPaymentStatusForStage,
+  getStageIndex,
   getStateDescription,
   getStateTitle,
+  isChainStopped,
   isInvoiceAvailable,
   parseOrderStage,
   type OrderStageKey,
@@ -73,14 +76,22 @@ export default function App() {
           />
 
           <div className="mt-5 border-t border-line pt-4">
-            <p className="text-sm text-ink-soft">
-              <span className="font-semibold text-ink">{getStateTitle(stage)}</span>
-              {' — '}
-              {getStateDescription(stage)}
-            </p>
-            <div className="mt-4">
-              <StatusStepper stage={stage} />
-            </div>
+            {isChainStopped(stage) ? (
+              <CancelledNotice />
+            ) : (
+              <>
+                {getStageIndex(stage) === null ? null : (
+                  <p className="text-sm text-ink-soft">
+                    <span className="font-semibold text-ink">{getStateTitle(stage)}</span>
+                    {' — '}
+                    {getStateDescription(stage)}
+                  </p>
+                )}
+                <div className="mt-4">
+                  <StatusStepper stage={stage} />
+                </div>
+              </>
+            )}
           </div>
 
           <div className="mt-4 empty:hidden">
