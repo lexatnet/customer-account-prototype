@@ -19,6 +19,7 @@ import { PendingItems } from './components/PendingItems';
 import { StatusStepper } from './components/StatusStepper';
 import { TotalsPanel } from './components/TotalsPanel';
 import {
+  formatMatchedOfTotal,
   getExcludedItems,
   getMatchedItems,
   getSourcingItems,
@@ -148,7 +149,7 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
                 <p className="text-sm text-ink-soft">
                   <span className="font-semibold text-ink">{getStateTitle(stage)}</span>
                   {' — '}
-                  {getStateDescription(stage)}
+                  <span data-testid="state-description">{getStateDescription(stage, totals)}</span>
                 </p>
               )}
               {order.requiresAction ? null : (
@@ -183,7 +184,7 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-semibold text-ink">Товары</h2>
           <p className="text-sm text-muted">
-            {totals.matchedCount} подобранных позиций из {totals.totalCount}
+            {formatMatchedOfTotal(totals.matchedCount, totals.totalCount)}
           </p>
         </div>
 

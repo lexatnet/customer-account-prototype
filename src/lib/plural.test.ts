@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pluralRu } from './plural';
+import { formatPositions, pluralRu } from './plural';
 
 describe('pluralRu', () => {
   it('выбирает форму по последней цифре', () => {
@@ -31,5 +31,15 @@ describe('pluralRu', () => {
     expect(forms(2)).toBe('позициям');
     expect(forms(7)).toBe('позициям');
     expect(forms(11)).toBe('позициям');
+  });
+});
+
+describe('formatPositions', () => {
+  it('склоняет «позиция» по числу', () => {
+    expect(formatPositions(1)).toBe('1 позиция');
+    expect(formatPositions(2)).toBe('2 позиции');
+    expect(formatPositions(5)).toBe('5 позиций');
+    expect(formatPositions(11)).toBe('11 позиций');
+    expect(formatPositions(21)).toBe('21 позиция');
   });
 });

@@ -37,7 +37,7 @@ test.describe('страница заявки', () => {
 
     await expect(current).toHaveCount(1);
     await expect(current).toContainText('Подбор');
-    await expect(page.getByText('Девять позиций из десяти подобраны')).toBeVisible();
+    await expect(page.getByTestId('state-description')).toContainText('Подобрано 9 из 10 позиций');
     await expect(page.getByTestId('invoice-download')).toHaveCount(0);
   });
 

@@ -1,4 +1,4 @@
-import type { OrderTotals } from '../domain/order';
+import { formatMatchedOfTotal, type OrderTotals } from '../domain/order';
 import type { Order } from '../types/order';
 import { PaymentBadge } from './PaymentBadge';
 
@@ -16,7 +16,7 @@ export function OrderHeader({ order, totals }: OrderHeaderProps) {
           Заявка №{order.number}
         </h1>
         <p className="mt-1 text-sm text-ink-soft">
-          Подобрано {totals.matchedCount} из {totals.totalCount} позиций
+          Подобрано {formatMatchedOfTotal(totals.matchedCount, totals.totalCount)}
           {order.invoice ? (
             <span className="whitespace-nowrap"> · счёт {order.invoice.number}</span>
           ) : null}

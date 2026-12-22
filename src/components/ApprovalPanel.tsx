@@ -21,16 +21,18 @@ export function ApprovalPanel({ items, onDecide }: ApprovalPanelProps) {
     return null;
   }
 
+  const multiple = items.length > 1;
+  const explanation = multiple
+    ? 'Точного совпадения по этим позициям нет. Если аналоги подходят, добавим их в заказ и перевыставим счёт; если нет — позиции не войдут в заказ, счёт останется прежним.'
+    : 'Точного совпадения по позиции нет. Если аналог подходит, добавим его в заказ и перевыставим счёт; если нет — позиция не войдёт в заказ, счёт останется прежним.';
+
   return (
     <section
       className="rounded-card border border-warn bg-warn-soft p-4 sm:p-6"
       data-testid="approval-panel"
     >
       <h2 className="text-base font-semibold text-ink">Согласуйте замену</h2>
-      <p className="mt-1 text-sm text-ink-soft">
-        Точного совпадения по позиции нет. Если аналог подходит, добавим его в заказ и перевыставим
-        счёт; если нет — позиция не войдёт в заказ, счёт останется прежним.
-      </p>
+      <p className="mt-1 text-sm text-ink-soft">{explanation}</p>
 
       <ul className="mt-4 space-y-4">
         {items.map((item) => (

@@ -1,4 +1,4 @@
-import type { OrderTotals } from '../domain/order';
+import { formatMatchedOfTotal, type OrderTotals } from '../domain/order';
 import type { OrderStageKey } from '../domain/status';
 import { formatRub } from '../lib/money';
 import type { Invoice } from '../types/order';
@@ -65,8 +65,8 @@ export function InvoiceCard({ invoice, totals, stage }: InvoiceCardProps) {
             <>
               <p className="mt-1 text-base font-semibold text-ink">Счёт №{invoice.number}</p>
               <p className="mt-0.5 text-sm text-ink-soft">
-                {formatRub(totals.totalKopecks)} · {totals.matchedCount} из {totals.totalCount}{' '}
-                позиций
+                {formatRub(totals.totalKopecks)} ·{' '}
+                {formatMatchedOfTotal(totals.matchedCount, totals.totalCount)}
               </p>
               {invoice.training ? (
                 <p className="mt-1 text-sm text-muted">Учебный счёт. Не для реальных платежей.</p>

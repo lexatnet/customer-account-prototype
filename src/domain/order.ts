@@ -63,21 +63,27 @@ export function getTotals(order: Order): OrderTotals {
 }
 
 /**
+ * «9 из 10 позиций» — родительный падеж после «из», одна формулировка на все
+ * подписи состава. Своя копия склонения в компоненте разошлась бы с остальными.
+ */
+export function formatMatchedOfTotal(matched: number, total: number): string {
+  return `${matched} из ${total} ${pluralRu(total, 'позиции', 'позиций', 'позиций')}`;
+}
+
+/**
  * Подпись над суммой. У отменённой заявки это не «итог»: счёт не выставлялся,
  * сумма показывается справочно. У полученной заявки суммы ещё нет.
  */
 export function getTotalCaption(totals: OrderTotals, stage: OrderStageKey | null): string {
-  const positions = pluralRu(totals.totalCount, 'позиции', 'позиций', 'позиций');
-
   if (stage === 'cancelled') {
-    return `Сумма по ${totals.matchedCount} из ${totals.totalCount} ${positions}, справочно`;
+    return `Сумма по ${formatMatchedOfTotal(totals.matchedCount, totals.totalCount)}, справочно`;
   }
 
   if (stage === 'received') {
     return 'Сумма пока не сформирована';
   }
 
-  return `Итого по ${totals.matchedCount} из ${totals.totalCount} ${positions}`;
+  return `Итого по ${formatMatchedOfTotal(totals.matchedCount, totals.totalCount)}`;
 }
 
 /** Короткая подпись позиции: «Тройник DN160/110 45°, 4 шт.». */

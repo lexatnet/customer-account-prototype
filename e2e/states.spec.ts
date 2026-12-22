@@ -254,7 +254,7 @@ test.describe('семантика подбора, суммы и следующе
     await page.goto('./?state=sourcing');
 
     await expect(page.getByTestId('pending-items')).toContainText('В подборе — 1');
-    await expect(page.getByTestId('totals-note')).toContainText('по 1 позиции из 10');
+    await expect(page.getByTestId('totals-note')).toContainText('1 позиция из 10 ещё без цены');
     await expect(page.getByTestId('next-step')).toContainText('пришлём предложение и счёт');
   });
 
@@ -275,6 +275,62 @@ test.describe('семантика подбора, суммы и следующе
 
     await expect(page.getByRole('status')).toHaveCount(1);
     await expect(page.getByTestId('next-step')).toHaveCount(0);
+  });
+
+  test('описание состояния считает по данным заказа', async ({ page }) => {
+    const description = page.getByTestId('state-description');
+
+    await page.goto('./?state=sourcing');
+    await expect(description).toHaveText(
+      'Подобрано 9 из 10 позиций, по остальным ищем поставщика.',
+    );
+
+    await page.goto('./?state=proposal_ready');
+    await expect(description).toHaveText(
+      'Счёт выставлен на 9 из 10 позиций, 1 позиция не вошла в заказ.',
+    );
+
+    await page.goto('./?state=awaiting_approval');
+    await expect(description).toHaveText(
+      'По 1 позиции точного совпадения нет — предлагаем аналог.',
+    );
+
+    await page.goto('./?state=proposal_ready_approved');
+    await expect(description).toHaveText(
+      'Замена согласована: в заказе 10 позиций, счёт перевыставлен.',
+    );
+  });
+
+  test('описание не содержит словесных числительных', async ({ page }) => {
+    for (const state of [
+      'sourcing',
+      'proposal_ready',
+      'awaiting_approval',
+      'proposal_ready_approved',
+    ]) {
+      await page.goto(`./?state=${state}`);
+      await expect(page.getByTestId('state-description')).not.toHaveText(
+        /девят|десят|последн|предпоследн/i,
+      );
+    }
+  });
+
+  test('шапка, счёт и итог используют одну формулировку состава', async ({ page }) => {
+    await page.goto('./?state=proposal_ready');
+
+    await expect(
+      page.getByTestId('order-view').getByText('Подобрано 9 из 10 позиций').first(),
+    ).toBeVisible();
+    await expect(page.getByTestId('invoice-card')).toContainText('9 из 10 позиций');
+    await expect(page.getByTestId('total-caption')).toHaveText('Итого по 9 из 10 позиций');
+
+    await page.goto('./?state=proposal_ready_approved');
+
+    await expect(
+      page.getByTestId('order-view').getByText('Подобрано 10 из 10 позиций').first(),
+    ).toBeVisible();
+    await expect(page.getByTestId('invoice-card')).toContainText('10 из 10 позиций');
+    await expect(page.getByTestId('total-caption')).toHaveText('Итого по 10 из 10 позиций');
   });
 });
 

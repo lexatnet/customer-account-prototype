@@ -5,6 +5,7 @@ import {
   ORDER_STAGES,
   ORDER_STAGE_KEYS,
   getNextStepText,
+  getOffChainStage,
   getPausedAt,
   getPaymentLabel,
   getStage,
@@ -16,7 +17,30 @@ import {
   isOrderStageKey,
   parseOrderStage,
   type OrderStageKey,
+  type StatusFacts,
 } from './status';
+
+const DEMO_FACTS: StatusFacts = {
+  matchedCount: 9,
+  totalCount: 10,
+  sourcingCount: 1,
+  excludedCount: 1,
+  substitutionCount: 0,
+};
+
+const AWAITING_FACTS: StatusFacts = {
+  ...DEMO_FACTS,
+  sourcingCount: 0,
+  excludedCount: 0,
+  substitutionCount: 1,
+};
+
+const APPROVED_FACTS: StatusFacts = {
+  ...DEMO_FACTS,
+  matchedCount: 10,
+  sourcingCount: 0,
+  excludedCount: 0,
+};
 
 describe('состояния заявки', () => {
   it('ключ по умолчанию — счёт готов и ждёт оплаты', () => {
@@ -34,7 +58,7 @@ describe('состояния заявки', () => {
   it('у каждого состояния есть заголовок, описание, подсказка и подпись', () => {
     for (const key of ORDER_STAGE_KEYS) {
       expect(getStateTitle(key).length).toBeGreaterThan(0);
-      expect(getStateDescription(key).length).toBeGreaterThan(0);
+      expect(getStateDescription(key, DEMO_FACTS).length).toBeGreaterThan(0);
       expect(getNextStepText(key).length).toBeGreaterThan(0);
       expect(getStateLabel(key).length).toBeGreaterThan(0);
     }
@@ -78,10 +102,96 @@ describe('состояния заявки', () => {
   });
 
   it('вариант с заменой отличается текстом, но не этапом', () => {
-    expect(getStateDescription('proposal_ready_approved')).not.toBe(
-      getStateDescription('proposal_ready'),
+    expect(getStateDescription('proposal_ready_approved', APPROVED_FACTS)).not.toBe(
+      getStateDescription('proposal_ready', DEMO_FACTS),
     );
     expect(getStateTitle('proposal_ready_approved')).toBe(getStateTitle('proposal_ready'));
+  });
+});
+
+describe('описание из фактов заказа', () => {
+  it('на демо-составе показывает те же цифры, что шапка и таблица', () => {
+    expect(getStateDescription('sourcing', DEMO_FACTS)).toBe(
+      'Подобрано 9 из 10 позиций, по остальным ищем поставщика.',
+    );
+    expect(getStateDescription('proposal_ready', DEMO_FACTS)).toBe(
+      'Счёт выставлен на 9 из 10 позиций, 1 позиция не вошла в заказ.',
+    );
+    expect(getStateDescription('awaiting_approval', AWAITING_FACTS)).toBe(
+      'По 1 позиции точного совпадения нет — предлагаем аналог.',
+    );
+    expect(getStateDescription('proposal_ready_approved', APPROVED_FACTS)).toBe(
+      'Замена согласована: в заказе 10 позиций, счёт перевыставлен.',
+    );
+  });
+
+  it('не привязано к демо-заказу: другой состав даёт другие цифры', () => {
+    const facts: StatusFacts = {
+      matchedCount: 2,
+      totalCount: 4,
+      sourcingCount: 1,
+      excludedCount: 1,
+      substitutionCount: 0,
+    };
+
+    expect(getStateDescription('sourcing', facts)).toBe(
+      'Подобрано 2 из 4 позиций, по остальным ищем поставщика.',
+    );
+    expect(getStateDescription('proposal_ready', facts)).toBe(
+      'Счёт выставлен на 2 из 4 позиций, 1 позиция не вошла в заказ.',
+    );
+    expect(getStateDescription('sourcing', { ...facts, matchedCount: 0, sourcingCount: 4 })).toBe(
+      'Подобрано 0 из 4 позиций, по остальным ищем поставщика.',
+    );
+  });
+
+  it('склоняет число позиций в обеих формах', () => {
+    const single: StatusFacts = {
+      matchedCount: 1,
+      totalCount: 1,
+      sourcingCount: 0,
+      excludedCount: 0,
+      substitutionCount: 0,
+    };
+
+    expect(getStateDescription('proposal_ready', single)).toBe('Счёт выставлен на 1 из 1 позиции.');
+
+    const twoExcluded: StatusFacts = {
+      ...single,
+      matchedCount: 1,
+      totalCount: 4,
+      excludedCount: 2,
+      substitutionCount: 1,
+    };
+
+    expect(getStateDescription('proposal_ready', twoExcluded)).toBe(
+      'Счёт выставлен на 1 из 4 позиций, 2 позиции не вошли в заказ (1 позиция на согласовании — пока не в счёте).',
+    );
+    expect(
+      getStateDescription('awaiting_approval', { ...AWAITING_FACTS, substitutionCount: 2 }),
+    ).toBe('По 2 позициям точного совпадения нет — предлагаем аналог.');
+  });
+
+  it('не содержит словесных числительных и порядковых слов', () => {
+    const sets: StatusFacts[] = [
+      DEMO_FACTS,
+      AWAITING_FACTS,
+      APPROVED_FACTS,
+      { matchedCount: 2, totalCount: 4, sourcingCount: 1, excludedCount: 1, substitutionCount: 0 },
+    ];
+
+    for (const facts of sets) {
+      for (const key of ORDER_STAGE_KEYS) {
+        expect(getStateDescription(key, facts)).not.toMatch(/девят|десят|последн|предпоследн/i);
+      }
+    }
+  });
+
+  it('у внецепочечной панели без фактов описание остаётся осмысленным', () => {
+    expect(getOffChainStage('awaiting_approval')?.description).toBe(
+      'Точного совпадения по позициям из списка ниже нет — предлагаем аналог.',
+    );
+    expect(getOffChainStage('cancelled')?.description).toContain('подбор не продолжается');
   });
 });
 

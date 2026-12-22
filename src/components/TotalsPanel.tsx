@@ -1,7 +1,7 @@
-import { getTotalCaption, type OrderTotals } from '../domain/order';
+import { formatMatchedOfTotal, getTotalCaption, type OrderTotals } from '../domain/order';
 import type { OrderStageKey } from '../domain/status';
 import { formatRub } from '../lib/money';
-import { pluralRu } from '../lib/plural';
+import { formatPositions } from '../lib/plural';
 
 interface TotalsPanelProps {
   totals: OrderTotals;
@@ -15,8 +15,6 @@ interface TotalsPanelProps {
  * заявки это не итог, а справочная сумма: счёт не выставлялся.
  */
 export function TotalsPanel({ totals, stage }: TotalsPanelProps) {
-  const sourcingWord = pluralRu(totals.sourcingCount, 'позиции', 'позициям', 'позициям');
-
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
       <div
@@ -31,15 +29,16 @@ export function TotalsPanel({ totals, stage }: TotalsPanelProps) {
           <p>Подбор ещё не начался: цены и сроки не определены, счёт не выставлен.</p>
         ) : totals.hasPending ? (
           <p>
-            Итог может измениться: по {totals.sourcingCount} {sourcingWord} из {totals.totalCount}{' '}
-            цена ещё не определена. В счёт и в итог входят только подобранные позиции.
+            Итог может измениться: {formatPositions(totals.sourcingCount)} из {totals.totalCount}{' '}
+            ещё без цены. В счёт и в итог входят только подобранные позиции.
           </p>
         ) : totals.substitutionCount > 0 ? (
           <p>Замена не входит в итог, пока вы её не согласуете.</p>
         ) : totals.excludedCount > 0 ? (
           <p>
-            Итог окончательный: в заказ вошли {totals.matchedCount} из {totals.totalCount} позиций.
-            Остальные не учитываются.
+            Итог окончательный: в заказе{' '}
+            {formatMatchedOfTotal(totals.matchedCount, totals.totalCount)}, остальные не
+            учитываются.
           </p>
         ) : (
           <p>Все позиции подобраны, итог окончательный.</p>

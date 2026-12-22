@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   describeItem,
+  formatMatchedOfTotal,
   getExcludedItems,
   getMatchedItems,
   getSourcingItems,
@@ -108,6 +109,15 @@ describe('подпись позиции', () => {
     const [item] = makeOrder().items;
 
     expect(item ? describeItem(item) : '').toBe('Труба ПНД Ду110, 2 шт.');
+  });
+});
+
+describe('formatMatchedOfTotal', () => {
+  it('склоняет «позиций» после «из»', () => {
+    expect(formatMatchedOfTotal(9, 10)).toBe('9 из 10 позиций');
+    expect(formatMatchedOfTotal(1, 1)).toBe('1 из 1 позиции');
+    expect(formatMatchedOfTotal(2, 3)).toBe('2 из 3 позиций');
+    expect(formatMatchedOfTotal(4, 21)).toBe('4 из 21 позиции');
   });
 });
 

@@ -17,3 +17,8 @@ export function pluralRu(count: number, one: string, few: string, many: string):
 
   return many;
 }
+
+/** «1 позиция», «2 позиции», «5 позиций» — именительный падеж для подписи. */
+export function formatPositions(count: number): string {
+  return `${count} ${pluralRu(count, 'позиция', 'позиции', 'позиций')}`;
+}
