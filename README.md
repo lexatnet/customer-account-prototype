@@ -172,8 +172,8 @@ TypeScript закреплён на 5.9.x (peer-требование `typescript-
 
 Прототипу бэкенд не нужен, но сценарий требует хранения заявок и счетов.
 Подробное проектное решение — [docs/backend.md](docs/backend.md): ER-модель,
-DDL PostgreSQL, API, ownership, версии счёта, идемпотентность, security и
-backup/restore. Коротко:
+DDL PostgreSQL, API, ownership, версии счёта, идемпотентность и security.
+Коротко:
 
 - **Данные.** `orders`, `order_items`, `supplier_offers`, `invoices`; суммы —
   копейки целыми числами.

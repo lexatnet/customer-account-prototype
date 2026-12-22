@@ -236,75 +236,21 @@ docker compose logs --since=30m web | grep -iE 'error|crit|panic' || true
 
 ## 7. TLS и прокси
 
-Приложение слушает HTTP на 80 внутри контейнера; TLS завершает внешний
-прокси. Пример для Caddy:
+На GitHub Pages TLS терминируется самим GitHub, дополнительных настроек не
+требуется. При переносе на свой сервер TLS, наоборот, завершает внешний
+прокси (Caddy или nginx), а приложение продолжает слушать HTTP на
+`127.0.0.1:8080` — не публикуйте этот порт в интернет.
 
-```caddyfile
-demo.example.com {
-  encode gzip
-  header {
-    Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    X-Content-Type-Options nosniff
-    Referrer-Policy strict-origin-when-cross-origin
-  }
-  reverse_proxy 127.0.0.1:8080
-}
-```
+## 8. Восстановление текущего демо
 
-Для nginx — `proxy_pass http://127.0.0.1:8080;` и
-`proxy_set_header X-Forwarded-Proto $scheme;`. Не публикуйте порт 8080 в
-интернет: compose уже слушает только `127.0.0.1`.
-
-Проверка сертификата:
-
-```bash
-curl -fsSI https://example.invalid/ | grep -Ei 'strict-transport|server|content-type'
-openssl s_client -connect example.invalid:443 -servername example.invalid </dev/null 2>/dev/null \
-  | openssl x509 -noout -dates -subject
-```
-
-Продление сертификата — задача прокси (Caddy делает автоматически, nginx —
-certbot/acme.sh). Просроченный сертификат выглядит как «демо не открывается»
-без единой ошибки в приложении.
-
-## 8. Бэкап и восстановление
-
-### Что есть сейчас
-
-- Исходники и PDF — в git; тег коммита и есть версия релиза.
-- Образ воспроизводится из коммита: `docker build` / `deploy-image.sh`.
-- Отдельной БД у прототипа нет, поэтому «бэкап БД» для текущей сдачи — это
-  бэкап репозитория и артефакта образа, а не `pg_dump`.
-
-### Что будет с серверным API
-
-Целевая процедура — в [backend.md](backend.md#12-резервное-копирование-и-восстановление):
-ежедневный `pg_dump`/base backup, WAL для PITR, шифрованные копии в другой
-зоне, проверка restore в отдельную БД. Минимум перед включением трафика:
-
-```bash
-pg_dump --format=custom --no-owner --no-privileges \
-  --file="/backup/orders-$(date -u +%Y%m%dT%H%M%SZ).dump" "$DATABASE_URL"
-createdb orders_restore
-pg_restore --clean --if-exists --no-owner --no-privileges \
-  --dbname=orders_restore /backup/orders-20261222T000000Z.dump
-```
-
-После restore: counts, `sha256` PDF, smoke-заявка, только потом переключение
-трафика. RPO/RTO — проектные 15 минут/2 часа, пока БД нет — не измеряются.
-
-### Восстановление текущего демо
-
-```bash
-git checkout ПРЕДЫДУЩИЙ_ПОЛНЫЙ_SHA
-pnpm install --frozen-lockfile
-pnpm build
-# для Pages — push/revert; для сервера — deploy-image.sh и IMAGE_TAG
-```
-
-Если потерян `.tmp`-архив образа, его не нужно искать: он пересобирается из
-того же коммита. Если потерян PDF, он лежит в git (`public/invoice/`) и
-пересобирается `pnpm invoice:pdf`.
+Отдельной БД у прототипа нет, поэтому «бэкап» для текущей сдачи — это сам
+репозиторий: исходники и PDF лежат в git (`public/invoice/`), образ
+воспроизводится из коммита через `deploy-image.sh`. Восстановление —
+`git checkout ПРЕДЫДУЩИЙ_ПОЛНЫЙ_SHA`, `pnpm install --frozen-lockfile`,
+`pnpm build`; для Pages — push/revert, для сервера — `deploy-image.sh` и
+`IMAGE_TAG`. Если потерян `.tmp`-архив образа, он пересобирается из того же
+коммита; потерянный PDF пересобирается `pnpm invoice:pdf`. Целевая процедура
+бэкапа БД для серверного API описана отдельно, когда такая БД появится.
 
 ## 9. Инциденты: таблица действий
 
