@@ -280,6 +280,7 @@ pnpm dev          # http://localhost:5173
 Проверки:
 
 ```bash
+pnpm check        # typecheck + lint + format:check + test — быстрая сетка перед коммитом
 pnpm typecheck    # tsc --noEmit
 pnpm lint         # eslint
 pnpm format:check # prettier

@@ -56,7 +56,7 @@ curl -fsS 'https://api.github.com/repos/lexatnet/customer-account-prototype/acti
 1. Убедиться, что локально зелёные гейты:
 
    ```bash
-   pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build && pnpm e2e
+   pnpm check && pnpm build && pnpm e2e
    ```
 
 2. Проверить, что `master` — тот коммит, который хотите опубликовать:
