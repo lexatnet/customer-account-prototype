@@ -91,7 +91,9 @@ for (const state of STATES) {
   test(`состояние ${state.key}: ${state.title}`, async ({ page }) => {
     await page.goto(`./?state=${state.key}`);
 
-    await expect(page.getByText(state.title).first()).toBeVisible();
+    const view = page.getByTestId('order-view');
+
+    await expect(view.getByText(state.title).first()).toBeVisible();
 
     const current = page.locator('li[aria-current="step"]');
 
@@ -110,17 +112,19 @@ for (const state of STATES) {
     }
 
     await expect(page.getByTestId('invoice-download')).toHaveCount(state.invoice ? 1 : 0);
-    await expect(page.getByText(state.payment).first()).toBeVisible();
+    await expect(view.getByText(state.payment).first()).toBeVisible();
   });
 }
 
 test.describe('переключение состояний', () => {
-  test('панель на десктопе меняет состояние и адрес', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'на телефоне переключатель — селект, он проверяется отдельно');
+  test('селект в шапке меняет состояние и адрес', async ({ page, isMobile }) => {
+    test.skip(
+      isMobile,
+      'на телефоне переключатель — блок в начале страницы, он проверяется отдельно',
+    );
 
     await page.goto('./?state=received');
-    await page.getByTestId('demo-switcher').click();
-    await page.getByRole('button', { name: 'Готовим отгрузку' }).click();
+    await page.getByTestId('demo-switcher').selectOption('paid_preparing');
 
     await expect(page).toHaveURL(/\?state=paid_preparing$/);
     await expect(page.locator('li[aria-current="step"]')).toContainText('Сборка');
@@ -135,6 +139,77 @@ test.describe('переключение состояний', () => {
 
     await expect(page).toHaveURL(/\?state=shipped$/);
     await expect(page.locator('li[aria-current="step"]')).toContainText('Отгружено');
+  });
+
+  test('назад и вперёд возвращают состояние', async ({ page, isMobile }) => {
+    await page.goto('./?state=received');
+
+    if (isMobile) {
+      await page.locator('#demo-state').selectOption('sourcing');
+    } else {
+      await page.getByTestId('demo-switcher').selectOption('sourcing');
+    }
+
+    await expect(page).toHaveURL(/\?state=sourcing$/);
+    await expect(page.locator('li[aria-current="step"]')).toContainText('Подбор');
+
+    await page.goBack();
+
+    await expect(page).toHaveURL(/\?state=received$/);
+    await expect(page.locator('li[aria-current="step"]')).toContainText('Получена');
+
+    await page.goForward();
+
+    await expect(page).toHaveURL(/\?state=sourcing$/);
+    await expect(page.locator('li[aria-current="step"]')).toContainText('Подбор');
+  });
+
+  test('смена состояния поднимает страницу наверх', async ({ page, isMobile }) => {
+    await page.goto('./?state=received');
+    await page.locator('h1').waitFor();
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+    const selector = isMobile ? '#demo-state' : '[data-testid="demo-switcher"]';
+    const next = isMobile ? 'shipped' : 'paid_preparing';
+
+    await page.evaluate(
+      ({ selector: selectSelector, value }) => {
+        const select = document.querySelector(selectSelector);
+
+        if (select instanceof HTMLSelectElement) {
+          select.value = value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      },
+      { selector, value: next },
+    );
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('все восемь состояний и четыре группы сохранены', async ({ page, isMobile }) => {
+    await page.goto('./?state=received');
+
+    const select = isMobile ? page.locator('#demo-state') : page.getByTestId('demo-switcher');
+
+    await expect(select.locator('option')).toHaveCount(8);
+    await expect(select.locator('optgroup')).toHaveCount(4);
+    await expect(select.locator('optgroup').first()).toHaveAttribute('label', 'В работе');
+    await expect(select.locator('option[value="proposal_ready_approved"]')).toHaveCount(1);
+  });
+
+  test('ссылка «Снимок из задания» ведёт в sourcing', async ({ page, isMobile }) => {
+    await page.goto('./?state=proposal_ready');
+
+    const link = isMobile
+      ? page.getByTestId('demo-snapshot-link-inline')
+      : page.getByTestId('demo-snapshot-link');
+
+    await link.click();
+
+    await expect(page).toHaveURL(/\?state=sourcing$/);
+    await expect(page.locator('li[aria-current="step"]')).toContainText('Подбор');
   });
 
   test('неизвестное состояние падает на готовое предложение', async ({ page }) => {
@@ -211,7 +286,7 @@ test.describe('вне цепочки', () => {
 
     await expect(current).toContainText('Подбор');
     await expect(current).toContainText('на паузе');
-    await expect(page.getByText('Получена').first()).toBeVisible();
+    await expect(page.getByTestId('order-view').getByText('Получена').first()).toBeVisible();
     await expect(page.getByRole('status')).toContainText('Нужно согласовать замену');
     await expect(page.getByTestId('substitution-item')).toContainText('DEMO-010');
     await expect(page.getByTestId('approve-substitution')).toBeVisible();

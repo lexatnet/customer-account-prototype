@@ -1,114 +1,106 @@
-import { DEMO_STATE_GROUPS, type DemoStateKey } from '../api/demo';
+import { DEMO_STATE_GROUPS } from '../api/demo';
 import { getStateLabel, isOrderStageKey, type OrderStageKey } from '../domain/status';
 
 interface DemoStateSwitcherProps {
   stage: OrderStageKey;
   onChange: (stage: OrderStageKey) => void;
-  /** floating — свёрнутая плашка на десктопе; inline — блок в потоке для телефона. */
-  variant?: 'floating' | 'inline';
+  /** header — селект в шапке; inline — блок в потоке на телефоне. */
+  variant?: 'header' | 'inline';
+}
+
+interface StateSelectProps {
+  id: string;
+  stage: OrderStageKey;
+  onChange: (stage: OrderStageKey) => void;
+  testId: string;
+  className: string;
+}
+
+function StateSelect({ id, stage, onChange, testId, className }: StateSelectProps) {
+  return (
+    <select
+      id={id}
+      data-testid={testId}
+      value={stage}
+      onChange={(event) => {
+        const next = event.target.value;
+
+        if (isOrderStageKey(next)) {
+          onChange(next);
+        }
+      }}
+      className={`min-h-11 rounded-control border border-line bg-surface px-2 text-sm text-ink ${className}`}
+    >
+      {DEMO_STATE_GROUPS.map((group) => (
+        <optgroup key={group.title} label={group.title}>
+          {group.keys.map((key) => (
+            <option key={key} value={key}>
+              {getStateLabel(key)}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
 }
 
 /**
  * Панель для проверяющего: все состояния доступны в два клика, ссылка
- * на состояние воспроизводима через ?state=<key>. На телефоне панель
- * стоит в потоке, чтобы не перекрывать карточки фиксированной плашкой.
+ * на состояние воспроизводима через ?state=<key>. На десктопе селект стоит
+ * в шапке, на телефоне — блоком в начале страницы: фиксированная плашка
+ * перекрывала карточки.
  */
-export function DemoStateSwitcher({
-  stage,
-  onChange,
-  variant = 'floating',
-}: DemoStateSwitcherProps) {
-  if (variant === 'inline') {
+export function DemoStateSwitcher({ stage, onChange, variant = 'inline' }: DemoStateSwitcherProps) {
+  if (variant === 'header') {
     return (
-      <section className="rounded-card border border-dashed border-line-strong bg-surface p-4">
-        <label className="block text-sm font-semibold text-ink" htmlFor="demo-state">
-          Демо: состояние заявки
+      <div className="flex shrink-0 items-center gap-3">
+        <label htmlFor="demo-state-header" className="text-sm text-muted">
+          Демо
         </label>
-        <p className="mt-1 text-sm text-muted">
-          Для проверки интерфейса. Меняется только статусная модель, данные заявки остаются теми же.
-        </p>
-        <select
-          id="demo-state"
-          value={stage}
-          onChange={(event) => {
-            const next = event.target.value;
-
-            if (isOrderStageKey(next)) {
-              onChange(next);
-            }
-          }}
-          className="mt-2 min-h-11 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink"
+        <StateSelect
+          id="demo-state-header"
+          testId="demo-switcher"
+          stage={stage}
+          onChange={onChange}
+          className="w-52 shrink-0 lg:w-56"
+        />
+        <a
+          href="?state=sourcing"
+          data-testid="demo-snapshot-link"
+          className="text-sm font-medium whitespace-nowrap text-accent-ink underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
         >
-          {DEMO_STATE_GROUPS.map((group) => (
-            <optgroup key={group.title} label={group.title}>
-              {group.keys.map((key) => (
-                <option key={key} value={key}>
-                  {getStateLabel(key)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </section>
+          Снимок из задания
+        </a>
+      </div>
     );
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-30 hidden md:block">
-      <details className="group w-64 rounded-card border border-line bg-surface/95 shadow-lg backdrop-blur">
-        <summary
-          className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-ink"
-          data-testid="demo-switcher"
-        >
-          <span className="text-muted">Демо:</span>
-          <span>{getStateLabel(stage)}</span>
-          <svg
-            viewBox="0 0 16 16"
-            className="size-3.5 text-muted transition-transform group-open:rotate-180"
-            aria-hidden="true"
-            fill="none"
-          >
-            <path
-              d="M4 6.5L8 10l4-3.5"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </summary>
-
-        <div className="border-t border-line p-1.5">
-          <p className="px-2 py-1.5 text-sm text-muted">
-            Состояние меняет только статусную модель: данные заявки остаются теми же.
+    <section className="rounded-card border border-dashed border-line-strong bg-surface p-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div>
+          <label htmlFor="demo-state" className="block text-sm font-semibold text-ink">
+            Демо: состояние заявки
+          </label>
+          <p className="mt-1 text-sm text-muted">
+            Для проверки: меняется демо-состояние и файл ответа; данные учебные.
           </p>
-          {DEMO_STATE_GROUPS.map((group) => (
-            <div key={group.title} className="mt-1 first:mt-0">
-              <p className="px-2 pt-1 text-sm font-medium tracking-wide text-muted uppercase">
-                {group.title}
-              </p>
-              <ul>
-                {group.keys.map((key) => (
-                  <li key={key}>
-                    <button
-                      type="button"
-                      onClick={() => onChange(key as DemoStateKey)}
-                      aria-pressed={key === stage}
-                      className={`flex min-h-11 w-full items-center rounded-control px-2 text-left text-sm ${
-                        key === stage
-                          ? 'bg-accent-soft font-semibold text-accent-ink'
-                          : 'text-ink-soft hover:bg-surface-sunken'
-                      }`}
-                    >
-                      {getStateLabel(key)}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
         </div>
-      </details>
-    </div>
+        <StateSelect
+          id="demo-state"
+          testId="demo-switcher-inline"
+          stage={stage}
+          onChange={onChange}
+          className="w-full sm:w-64"
+        />
+      </div>
+      <a
+        href="?state=sourcing"
+        data-testid="demo-snapshot-link-inline"
+        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent-ink underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
+      >
+        Снимок из задания — состояние подбора
+      </a>
+    </section>
   );
 }

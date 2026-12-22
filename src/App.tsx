@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { DEMO_ORDER_NUMBER } from './api';
 import { DEFAULT_DEMO_STATE, demoOrderPath, isDemoStateKey, type DemoStateKey } from './api/demo';
@@ -50,25 +50,50 @@ export default function App() {
   const { state, retry } = useOrder(demoOrderPath(DEMO_ORDER_NUMBER, demoState));
 
   function changeDemoState(next: DemoStateKey) {
+    if (next === demoState) {
+      return;
+    }
+
     setDemoState(next);
 
     const url = new URL(window.location.href);
     url.searchParams.set('state', next);
-    window.history.replaceState(null, '', url);
+    window.history.pushState({ demoState: next }, '', url);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }
+
+  useEffect(() => {
+    function handlePopState() {
+      setDemoState(readDemoStateFromUrl());
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+
+    window.addEventListener('popstate', handlePopState);
+
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
       <div className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl items-baseline gap-2 px-4 py-3 sm:px-6">
-          <span className="text-sm font-semibold tracking-wide text-ink uppercase">
-            Кабинет покупателя
-          </span>
-          <span className="text-sm text-muted">учебный прототип</span>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-sm font-semibold tracking-wide text-ink uppercase">
+              Кабинет покупателя
+            </span>
+            <span className="text-sm text-muted">учебный прототип</span>
+          </div>
+          <div className="hidden md:block">
+            <DemoStateSwitcher stage={demoState} onChange={changeDemoState} variant="header" />
+          </div>
         </div>
       </div>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-6 pb-24 sm:px-6 sm:pt-8 md:pb-8">
+        <div className="md:hidden">
+          <DemoStateSwitcher stage={demoState} onChange={changeDemoState} variant="inline" />
+        </div>
+
         {state.status === 'loading' ? <OrderSkeleton /> : null}
         {state.status === 'error' ? <OrderError error={state.error} onRetry={retry} /> : null}
         {state.status === 'ready' ? (
@@ -78,13 +103,7 @@ export default function App() {
             onChangeDemoState={changeDemoState}
           />
         ) : null}
-
-        <div className="md:hidden">
-          <DemoStateSwitcher stage={demoState} onChange={changeDemoState} variant="inline" />
-        </div>
       </main>
-
-      <DemoStateSwitcher stage={demoState} onChange={changeDemoState} />
     </div>
   );
 }
@@ -111,7 +130,7 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
   }
 
   return (
-    <>
+    <div className="contents" data-testid="order-view">
       <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
         <OrderHeader order={order} totals={totals} />
 
@@ -209,6 +228,6 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
           ) : null}
         </div>
       </div>
-    </>
+    </div>
   );
 }
