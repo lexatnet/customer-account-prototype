@@ -17,6 +17,20 @@ export const DEMO_STATE_KEYS = [
 
 export type DemoStateKey = (typeof DEMO_STATE_KEYS)[number];
 
+/**
+ * Группы для переключателя: восемь состояний подряд читаются как список
+ * равноправных вариантов, а покупатель проходит по ним по порядку.
+ */
+export const DEMO_STATE_GROUPS: ReadonlyArray<{
+  title: string;
+  keys: readonly DemoStateKey[];
+}> = [
+  { title: 'В работе', keys: ['received', 'sourcing'] },
+  { title: 'Согласование', keys: ['awaiting_approval'] },
+  { title: 'Предложение', keys: ['proposal_ready', 'proposal_ready_approved'] },
+  { title: 'Завершено', keys: ['paid_preparing', 'shipped', 'cancelled'] },
+];
+
 export const DEFAULT_DEMO_STATE: DemoStateKey = 'proposal_ready';
 
 export function isDemoStateKey(value: string | null | undefined): value is DemoStateKey {

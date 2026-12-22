@@ -20,8 +20,8 @@ test.describe('доступность', () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test('состояние с требованием действия без критичных нарушений', async ({ page }) => {
-    await page.goto('./?state=needs_clarification');
+  test('состояние согласования без критичных нарушений', async ({ page }) => {
+    await page.goto('./?state=awaiting_approval');
 
     expect(await seriousViolations(page)).toEqual([]);
   });

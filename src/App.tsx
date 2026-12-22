@@ -4,6 +4,7 @@ import { DEMO_ORDER_NUMBER } from './api';
 import { DEFAULT_DEMO_STATE, demoOrderPath, isDemoStateKey, type DemoStateKey } from './api/demo';
 import { toOrder } from './api/mapper';
 import { ActionBanner } from './components/ActionBanner';
+import { ApprovalPanel } from './components/ApprovalPanel';
 import { CancelledNotice } from './components/CancelledNotice';
 import { DemoStateSwitcher } from './components/DemoStateSwitcher';
 import { ExcludedItems } from './components/ExcludedItems';
@@ -92,7 +93,7 @@ interface OrderViewProps {
   onChangeDemoState: (next: DemoStateKey) => void;
 }
 
-function OrderView({ order, demoState }: OrderViewProps) {
+function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
   const totals = getTotals(order);
   const matched = getMatchedItems(order);
   const sourcing = getSourcingItems(order);
@@ -145,6 +146,13 @@ function OrderView({ order, demoState }: OrderViewProps) {
 
       <InvoiceCard invoice={order.invoice} totals={totals} stage={stage ?? demoState} />
 
+      <ApprovalPanel
+        items={substitutions}
+        onDecide={(decision) =>
+          onChangeDemoState(decision === 'approve' ? 'proposal_ready_approved' : 'proposal_ready')
+        }
+      />
+
       <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-semibold text-ink">Товары</h2>
@@ -168,7 +176,7 @@ function OrderView({ order, demoState }: OrderViewProps) {
           </p>
         )}
 
-        <PendingItems items={sourcing} substitutions={substitutions} />
+        <PendingItems items={sourcing} waitingIds={order.actionItemIds} />
         <ExcludedItems items={excluded} />
         <TotalsPanel totals={totals} />
       </section>

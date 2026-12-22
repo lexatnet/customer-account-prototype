@@ -156,6 +156,31 @@ test.describe('вне цепочки', () => {
     await expect(page.getByText('Получена').first()).toBeVisible();
     await expect(page.getByRole('status')).toContainText('Нужно согласовать замену');
     await expect(page.getByTestId('substitution-item')).toContainText('DEMO-010');
+    await expect(page.getByTestId('approve-substitution')).toBeVisible();
+    await expect(page.getByTestId('exclude-substitution')).toBeVisible();
+  });
+
+  test('согласование замены переводит заказ на десять позиций и второй счёт', async ({ page }) => {
+    await page.goto('./?state=awaiting_approval');
+
+    await page.getByTestId('approve-substitution').click();
+
+    await expect(page).toHaveURL(/state=proposal_ready_approved/);
+    await expect(page.getByTestId('order-total')).toContainText('148 986');
+    await expect(page.getByTestId('items-table').locator('tbody tr')).toHaveCount(10);
+    await expect(page.getByTestId('invoice-card')).toContainText('DEMO-853933-2');
+    await expect(page.getByTestId('approval-panel')).toHaveCount(0);
+  });
+
+  test('исключение позиции оставляет девять позиций и прежний счёт', async ({ page }) => {
+    await page.goto('./?state=awaiting_approval');
+
+    await page.getByTestId('exclude-substitution').click();
+
+    await expect(page).toHaveURL(/state=proposal_ready/);
+    await expect(page.getByTestId('order-total')).toContainText('131 786');
+    await expect(page.getByTestId('excluded-items')).toContainText('Тройник DN160/110 45°');
+    await expect(page.getByTestId('invoice-card')).toContainText('DEMO-853933');
   });
 
   test('отмена не обещает продолжения: цепочки нет, есть объяснение', async ({ page }) => {

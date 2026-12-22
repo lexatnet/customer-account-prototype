@@ -1,24 +1,20 @@
-import { formatEta } from '../lib/eta';
-import { formatRubExact } from '../lib/money';
-import type { SourcingOrderItem, SubstitutionOrderItem } from '../types/order';
+import type { SourcingOrderItem } from '../types/order';
 
 interface PendingItemsProps {
   items: SourcingOrderItem[];
-  /** Позиции с предложенной заменой: решение за покупателем. */
-  substitutions: SubstitutionOrderItem[];
+  /** Позиции, по которым сервер ждёт решения покупателя. */
+  waitingIds: number[];
 }
 
 /**
- * Позиции, по которым ещё нет окончательного предложения. Отдельный блок нужен,
- * чтобы отсутствие цены не читалось ни как бесплатный товар, ни как ошибка,
- * а замена не выглядела уже включённой в заказ.
+ * Позиции, по которым ещё нет предложения. Отдельный блок нужен, чтобы
+ * отсутствие цены не читалось ни как бесплатный товар, ни как ошибка.
+ * Решение по замене принимается в панели согласования, поэтому здесь только подбор.
  */
-export function PendingItems({ items, substitutions }: PendingItemsProps) {
-  if (items.length === 0 && substitutions.length === 0) {
+export function PendingItems({ items, waitingIds }: PendingItemsProps) {
+  if (items.length === 0) {
     return null;
   }
-
-  const waitingForDecision = substitutions.length > 0;
 
   return (
     <section
@@ -26,70 +22,45 @@ export function PendingItems({ items, substitutions }: PendingItemsProps) {
       data-testid="pending-items"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold text-ink">
-          {waitingForDecision
-            ? `Ждут решения — ${substitutions.length}`
-            : `В подборе — ${items.length}`}
-        </h3>
+        <h3 className="text-sm font-semibold text-ink">В подборе — {items.length}</h3>
         <span className="rounded-full bg-surface px-2.5 py-1 text-sm font-medium text-muted">
-          {waitingForDecision ? 'Нужно согласование' : 'Подбираем товар'}
+          Подбираем товар
         </span>
       </div>
 
       <ul className="mt-3 space-y-3">
-        {substitutions.map((item) => (
-          <li key={item.id} className="text-sm" data-testid="substitution-item">
-            <p className="font-medium text-ink">{item.clientName}</p>
-            <p className="mt-1 text-ink-soft">
-              <span className="text-muted" aria-hidden="true">
-                →
-              </span>{' '}
-              {item.supplierName} · арт. {item.supplierSku}
-            </p>
-            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-ink-soft">
-              <span>
-                {item.quantity} {item.unit}
-              </span>
-              <span>
-                Цена:{' '}
-                <span className="font-medium text-ink">
-                  {formatRubExact(item.unitPriceKopecks)}
-                </span>
-              </span>
-              <span>
-                Сумма:{' '}
-                <span className="font-medium text-ink">
-                  {formatRubExact(item.lineTotalKopecks)}
-                </span>
-              </span>
-              <span>Срок: {formatEta(item.eta)}</span>
-            </div>
-          </li>
-        ))}
+        {items.map((item) => {
+          const waiting = waitingIds.includes(item.id);
 
-        {items.map((item) => (
-          <li key={item.id} className="text-sm">
-            <p className="font-medium text-ink">{item.clientName}</p>
-            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-ink-soft">
-              <span>
-                {item.quantity} {item.unit}
-              </span>
-              <span>
-                Цена: <span className="font-medium text-ink">—</span>
-              </span>
-              <span>
-                Сумма: <span className="font-medium text-ink">—</span>
-              </span>
-              <span>Срок: уточняется</span>
-            </div>
-          </li>
-        ))}
+          return (
+            <li key={item.id} className="text-sm">
+              <p className="flex flex-wrap items-baseline gap-2 font-medium text-ink">
+                {item.clientName}
+                {waiting ? (
+                  <span className="rounded-full bg-warn-soft px-2 py-0.5 text-sm font-medium text-warn">
+                    Ждёт вашего решения
+                  </span>
+                ) : null}
+              </p>
+              <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-ink-soft">
+                <span>
+                  {item.quantity} {item.unit}
+                </span>
+                <span>
+                  Цена: <span className="font-medium text-ink">—</span>
+                </span>
+                <span>
+                  Сумма: <span className="font-medium text-ink">—</span>
+                </span>
+                <span>Срок: уточняется</span>
+              </div>
+            </li>
+          );
+        })}
       </ul>
 
       <p className="mt-3 text-sm text-muted">
-        {waitingForDecision
-          ? 'Замена не входит в счёт и в итог, пока вы её не согласуете.'
-          : 'Позиция не входит в счёт и в итог: цену и срок отгрузки сообщим, когда подберём товар.'}
+        Позиция не входит в счёт и в итог: цену и срок отгрузки сообщим, когда подберём товар.
       </p>
     </section>
   );

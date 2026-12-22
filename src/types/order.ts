@@ -84,6 +84,8 @@ export interface Order {
   /** Машинный ключ этапа от сервера: словарь и формулировки живут в UI. */
   statusKey: string;
   requiresAction: boolean;
+  /** Позиции, по которым сервер ждёт решения покупателя (из `status.reason`). */
+  actionItemIds: number[];
   paymentStatus: PaymentStatus;
   items: OrderItem[];
   declaredTotals: DeclaredTotals;

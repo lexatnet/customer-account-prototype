@@ -1,0 +1,91 @@
+import { formatEta } from '../lib/eta';
+import { formatRubExact } from '../lib/money';
+import type { SubstitutionOrderItem } from '../types/order';
+
+/** Решение покупателя по предложенной замене. */
+export type ApprovalDecision = 'approve' | 'exclude';
+
+interface ApprovalPanelProps {
+  items: SubstitutionOrderItem[];
+  onDecide: (decision: ApprovalDecision) => void;
+}
+
+/**
+ * Решение по замене. Без кнопок состояние «согласование» — тупик: покупатель
+ * видит аналог, но не может ни принять его, ни отказаться, и заказ стоит.
+ * В демо кнопки переключают состояние заявки; в настоящем API — отправляли бы
+ * решение и перечитывали заказ.
+ */
+export function ApprovalPanel({ items, onDecide }: ApprovalPanelProps) {
+  if (items.length === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      className="rounded-card border border-warn bg-warn-soft p-4 sm:p-6"
+      data-testid="approval-panel"
+    >
+      <h2 className="text-base font-semibold text-ink">Согласуйте замену</h2>
+      <p className="mt-1 text-sm text-ink-soft">
+        Точного совпадения по позиции нет. Если аналог подходит, добавим его в заказ и перевыставим
+        счёт; если нет — позиция не войдёт в заказ, счёт останется прежним.
+      </p>
+
+      <ul className="mt-4 space-y-4">
+        {items.map((item) => (
+          <li
+            key={item.id}
+            className="rounded-card border border-line bg-surface p-4"
+            data-testid="substitution-item"
+          >
+            <p className="text-sm font-medium text-ink">
+              {item.clientName} · {item.quantity} {item.unit}
+            </p>
+            <p className="mt-1 text-sm text-ink-soft">
+              Предлагаем: {item.supplierName} · арт. {item.supplierSku}
+            </p>
+
+            <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-soft">
+              <div className="flex gap-1.5">
+                <dt className="text-muted">Цена:</dt>
+                <dd className="font-medium text-ink">{formatRubExact(item.unitPriceKopecks)}</dd>
+              </div>
+              <div className="flex gap-1.5">
+                <dt className="text-muted">Сумма:</dt>
+                <dd className="font-medium text-ink">{formatRubExact(item.lineTotalKopecks)}</dd>
+              </div>
+              <div className="flex gap-1.5">
+                <dt className="text-muted">Срок:</dt>
+                <dd>{formatEta(item.eta)}</dd>
+              </div>
+            </dl>
+
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => onDecide('approve')}
+                className="inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-white"
+                data-testid="approve-substitution"
+              >
+                Согласовать замену
+              </button>
+              <button
+                type="button"
+                onClick={() => onDecide('exclude')}
+                className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink"
+                data-testid="exclude-substitution"
+              >
+                Исключить позицию
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-3 text-sm text-muted">
+        Пока решение не принято, заказ стоит на шаге «Подбор» и счёт не выставлен.
+      </p>
+    </section>
+  );
+}

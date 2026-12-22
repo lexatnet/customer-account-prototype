@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { demoOrderPath, parseDemoNetworkMode, withDemoNetwork } from './demo';
+import {
+  DEMO_STATE_GROUPS,
+  DEMO_STATE_KEYS,
+  demoOrderPath,
+  parseDemoNetworkMode,
+  withDemoNetwork,
+} from './demo';
 
 describe('демо-слой', () => {
   it('состояние по умолчанию отдаётся по адресу без суффикса', () => {
@@ -35,5 +41,21 @@ describe('демо-слой', () => {
     const base = async () => new Response('{}');
 
     expect(withDemoNetwork('normal', base)).toBe(base);
+  });
+});
+
+describe('группы демо-состояний', () => {
+  it('покрывают все состояния ровно по одному разу', () => {
+    const grouped = DEMO_STATE_GROUPS.flatMap((group) => group.keys);
+
+    expect(grouped).toHaveLength(DEMO_STATE_KEYS.length);
+    expect([...grouped].sort()).toEqual([...DEMO_STATE_KEYS].sort());
+  });
+
+  it('у каждой группы есть подпись и хотя бы одно состояние', () => {
+    for (const group of DEMO_STATE_GROUPS) {
+      expect(group.title.trim().length).toBeGreaterThan(0);
+      expect(group.keys.length).toBeGreaterThan(0);
+    }
   });
 });

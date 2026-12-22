@@ -121,6 +121,30 @@ describe('маппер провод → домен', () => {
     expect(order.invoice).toBeNull();
   });
 
+  it('позиции, по которым ждут решения, доезжают до UI списком', () => {
+    const order = map(
+      payload((data) => {
+        data.status = {
+          key: 'awaiting_approval',
+          requiresAction: true,
+          reason: { code: 'substitution_approval', itemIds: [10] },
+        };
+      }),
+    );
+
+    expect(order.actionItemIds).toEqual([10]);
+  });
+
+  it('без причины требования действия список пуст, а не undefined', () => {
+    const order = map(
+      payload((data) => {
+        data.status = { key: 'proposal_ready', requiresAction: false };
+      }),
+    );
+
+    expect(order.actionItemIds).toEqual([]);
+  });
+
   it('без причины исключения подставляет безопасный код', () => {
     const order = map(
       payload((data) => {

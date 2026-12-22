@@ -1,9 +1,5 @@
-import {
-  ORDER_STAGE_KEYS,
-  getStateLabel,
-  isOrderStageKey,
-  type OrderStageKey,
-} from '../domain/status';
+import { DEMO_STATE_GROUPS, type DemoStateKey } from '../api/demo';
+import { getStateLabel, isOrderStageKey, type OrderStageKey } from '../domain/status';
 
 interface DemoStateSwitcherProps {
   stage: OrderStageKey;
@@ -43,10 +39,14 @@ export function DemoStateSwitcher({
           }}
           className="mt-2 min-h-11 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink"
         >
-          {ORDER_STAGE_KEYS.map((key) => (
-            <option key={key} value={key}>
-              {getStateLabel(key)}
-            </option>
+          {DEMO_STATE_GROUPS.map((group) => (
+            <optgroup key={group.title} label={group.title}>
+              {group.keys.map((key) => (
+                <option key={key} value={key}>
+                  {getStateLabel(key)}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </section>
@@ -55,7 +55,7 @@ export function DemoStateSwitcher({
 
   return (
     <div className="fixed right-4 bottom-4 z-30 hidden md:block">
-      <details className="group rounded-card border border-line bg-surface/95 shadow-lg backdrop-blur">
+      <details className="group w-64 rounded-card border border-line bg-surface/95 shadow-lg backdrop-blur">
         <summary
           className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-ink"
           data-testid="demo-switcher"
@@ -82,24 +82,31 @@ export function DemoStateSwitcher({
           <p className="px-2 py-1.5 text-sm text-muted">
             Состояние меняет только статусную модель: данные заявки остаются теми же.
           </p>
-          <ul className="mt-1">
-            {ORDER_STAGE_KEYS.map((key) => (
-              <li key={key}>
-                <button
-                  type="button"
-                  onClick={() => onChange(key)}
-                  aria-pressed={key === stage}
-                  className={`flex min-h-11 w-full items-center rounded-control px-2 text-left text-sm ${
-                    key === stage
-                      ? 'bg-accent-soft font-semibold text-accent-ink'
-                      : 'text-ink-soft hover:bg-surface-sunken'
-                  }`}
-                >
-                  {getStateLabel(key)}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {DEMO_STATE_GROUPS.map((group) => (
+            <div key={group.title} className="mt-1 first:mt-0">
+              <p className="px-2 pt-1 text-sm font-medium tracking-wide text-muted uppercase">
+                {group.title}
+              </p>
+              <ul>
+                {group.keys.map((key) => (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      onClick={() => onChange(key as DemoStateKey)}
+                      aria-pressed={key === stage}
+                      className={`flex min-h-11 w-full items-center rounded-control px-2 text-left text-sm ${
+                        key === stage
+                          ? 'bg-accent-soft font-semibold text-accent-ink'
+                          : 'text-ink-soft hover:bg-surface-sunken'
+                      }`}
+                    >
+                      {getStateLabel(key)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </details>
     </div>

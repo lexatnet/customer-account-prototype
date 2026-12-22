@@ -14,6 +14,7 @@ function makeOrder(overrides: Partial<Order> = {}): Order {
     number: '853933',
     statusKey: 'proposal_ready',
     requiresAction: true,
+    actionItemIds: [],
     paymentStatus: 'unpaid',
     items: [
       {

@@ -18,6 +18,7 @@ export function toOrder(response: OrderResponse): Order {
     number: data.number,
     statusKey: data.status.key,
     requiresAction: data.status.requiresAction,
+    actionItemIds: data.status.reason?.itemIds ?? [],
     paymentStatus: data.payment.status,
     items: data.items.map(toItem),
     declaredTotals: {
