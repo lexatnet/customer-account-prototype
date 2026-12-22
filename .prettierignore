@@ -1,0 +1,12 @@
+dist/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+pnpm-lock.yaml
+.plans/
+.tmp/
+materials/
+materials.zip
+*.code-workspace
