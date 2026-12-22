@@ -7,6 +7,8 @@ export type ApprovalDecision = 'approve' | 'exclude';
 
 interface ApprovalPanelProps {
   items: SubstitutionOrderItem[];
+  /** Позиции, по которым сервер ждёт решения: приходят в `status.reason.itemIds`. */
+  waitingIds: number[];
   onDecide: (itemId: number, decision: ApprovalDecision) => void;
 }
 
@@ -16,7 +18,7 @@ interface ApprovalPanelProps {
  * В демо кнопки переключают состояние заявки; в настоящем API — отправляли бы
  * решение и перечитывали заказ.
  */
-export function ApprovalPanel({ items, onDecide }: ApprovalPanelProps) {
+export function ApprovalPanel({ items, waitingIds, onDecide }: ApprovalPanelProps) {
   if (items.length === 0) {
     return null;
   }
@@ -45,8 +47,16 @@ export function ApprovalPanel({ items, onDecide }: ApprovalPanelProps) {
             className="rounded-card border border-line bg-surface p-4"
             data-testid="substitution-item"
           >
-            <p className="text-sm font-medium text-ink">
+            <p className="flex flex-wrap items-baseline gap-2 text-sm font-medium text-ink">
               {item.clientName} · {item.quantity} {item.unit}
+              {waitingIds.includes(item.id) ? (
+                <span
+                  className="rounded-full bg-warn-soft px-2 py-0.5 text-sm font-medium text-warn"
+                  data-testid="waiting-badge"
+                >
+                  Ждёт вашего решения
+                </span>
+              ) : null}
             </p>
             <p className="mt-1 text-sm text-ink-soft">
               Предлагаем: {item.supplierName} · арт. {item.supplierSku}

@@ -126,21 +126,25 @@ export const INVOICES = {
     number: SOURCE.invoice.number,
     downloadUrl: `/invoice/${SOURCE.invoice.filename}`,
     training: SOURCE.invoice.isTraining,
+    total: money(BASE_AMOUNT),
   },
   approved: {
     number: `${SOURCE.invoice.number}-2`,
     downloadUrl: '/invoice/invoice-demo-approved.pdf',
     training: true,
+    total: money(APPROVED_AMOUNT),
   },
   mixedApproved: {
     number: `${SOURCE.invoice.number}-3`,
     downloadUrl: '/invoice/invoice-demo-mixed-approved.pdf',
     training: true,
+    total: money(MIXED_APPROVED_AMOUNT),
   },
   mixedDeclined: {
     number: `${SOURCE.invoice.number}-4`,
     downloadUrl: '/invoice/invoice-demo-mixed-declined.pdf',
     training: true,
+    total: money(MIXED_DECLINED_AMOUNT),
   },
 };
 

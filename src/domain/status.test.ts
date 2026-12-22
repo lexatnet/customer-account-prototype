@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  DEFAULT_STAGE,
   ORDER_STAGES,
   ORDER_STAGE_KEYS,
   getNextStepText,
@@ -49,10 +48,6 @@ const APPROVED_FACTS: StatusFacts = {
 };
 
 describe('состояния заявки', () => {
-  it('ключ по умолчанию — счёт готов и ждёт оплаты', () => {
-    expect(DEFAULT_STAGE).toBe('proposal_ready');
-  });
-
   it('разбирает только известные ключи', () => {
     expect(parseOrderStage('awaiting_approval')).toBe('awaiting_approval');
     expect(parseOrderStage('needs_clarification')).toBeNull();
@@ -234,9 +229,7 @@ describe('описание из фактов заказа', () => {
   });
 
   it('у внецепочечной панели без фактов описание остаётся осмысленным', () => {
-    expect(getOffChainStage('awaiting_approval')?.description).toBe(
-      'Товар и замену подобрать не удалось.',
-    );
+    expect(getOffChainStage('awaiting_approval')?.description).toContain('нужно ваше решение');
     expect(getOffChainStage('cancelled')?.description).toContain('подбор не продолжается');
   });
 });

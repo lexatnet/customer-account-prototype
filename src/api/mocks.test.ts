@@ -215,13 +215,25 @@ describe('мок-ответы API v1', () => {
     expect(withSourcing).toEqual(['received', 'sourcing', 'cancelled']);
   });
 
-  it('в состояниях со счётом состав финальный: подобран или исключён', () => {
+  it('в состояниях со счётом состав финальный: подобран или исключён', async () => {
     const invoiced = DEMO_STATE_KEYS.filter((state) => readMock(state).data.invoice !== null);
 
     for (const state of invoiced) {
       const states = readMock(state).data.items.map((item) => item.state);
 
       expect(states.every((item) => item === 'matched' || item === 'excluded')).toBe(true);
+    }
+  });
+
+  it('сумма счёта совпадает с итогом заявки', () => {
+    for (const state of DEMO_STATE_KEYS) {
+      const { data } = readMock(state);
+
+      if (data.invoice === null) {
+        continue;
+      }
+
+      expect(data.invoice.total.amount).toBe(data.totals.matchedAmount.amount);
     }
   });
 

@@ -36,7 +36,12 @@ function validPayload(): OrderResponse {
           state: 'sourcing',
         },
       ],
-      invoice: { number: 'DEMO-853933', downloadUrl: '/invoice/invoice-demo.pdf', training: true },
+      invoice: {
+        number: 'DEMO-853933',
+        downloadUrl: '/invoice/invoice-demo.pdf',
+        training: true,
+        total: { amount: 493600, currency: 'RUB' },
+      },
       customer: {
         name: 'ООО «Учебный покупатель»',
         inn: '0000000000',

@@ -67,7 +67,7 @@ export function InvoiceCard({ invoice, totals, stage }: InvoiceCardProps) {
             <>
               <p className="mt-1 text-base font-semibold text-ink">Счёт №{invoice.number}</p>
               <p className="mt-0.5 text-sm text-ink-soft">
-                {formatRub(totals.totalKopecks)} ·{' '}
+                {formatRub(invoice.totalKopecks)} ·{' '}
                 {formatMatchedOfTotal(totals.matchedCount, totals.totalCount)}
               </p>
               {invoice.training ? (

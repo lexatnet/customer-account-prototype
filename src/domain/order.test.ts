@@ -49,7 +49,12 @@ function makeOrder(overrides: Partial<Order> = {}): Order {
       address: 'Учебный адрес, дом 0',
       email: 'buyer@example.com',
     },
-    invoice: { number: 'DEMO-853933', downloadUrl: '/invoice/invoice-demo.pdf', training: true },
+    invoice: {
+      number: 'DEMO-853933',
+      downloadUrl: '/invoice/invoice-demo.pdf',
+      training: true,
+      totalKopecks: 13_178_600,
+    },
     notice: 'Вымышленные учебные реквизиты.',
     ...overrides,
   };

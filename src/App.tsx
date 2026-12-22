@@ -43,7 +43,6 @@ import {
   isChainStopped,
   parseOrderStage,
 } from './domain/status';
-import { collectOrderProblems } from './domain/validate';
 import { useOrder } from './hooks/useOrder';
 import { formatRub } from './lib/money';
 import type { Order } from './types/order';
@@ -131,13 +130,6 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
   const excluded = getExcludedItems(order);
   const stage = parseOrderStage(order.statusKey);
 
-  // Расхождение итогов — дефект данных: показываем в консоли, страницу не ломаем.
-  const problems = collectOrderProblems(order);
-
-  if (problems.length > 0) {
-    console.warn(`Заявка ${order.number}:`, problems);
-  }
-
   return (
     <div className="contents" data-testid="order-view">
       <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
@@ -191,7 +183,14 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
 
       <ApprovalPanel
         items={substitutions}
-        onDecide={(_itemId, decision) => onChangeDemoState(demoDecisionState(demoState, decision))}
+        waitingIds={order.actionItemIds}
+        onDecide={(itemId, decision) => {
+          // Демо-данные дают одну замену; чужой id (токен из старого ответа)
+          // не должен переводить состояние заявки.
+          if (substitutions.some((item) => item.id === itemId)) {
+            onChangeDemoState(demoDecisionState(demoState, decision));
+          }
+        }}
       />
 
       <section className="rounded-card border border-line bg-surface p-4 sm:p-6">
@@ -217,7 +216,7 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
           </p>
         )}
 
-        <PendingItems items={sourcing} waitingIds={order.actionItemIds} stage={stage} />
+        <PendingItems items={sourcing} stage={stage} />
         <ExcludedItems items={excluded} />
         <TotalsPanel totals={totals} stage={stage} />
       </section>

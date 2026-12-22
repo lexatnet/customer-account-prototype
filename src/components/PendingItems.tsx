@@ -3,8 +3,6 @@ import type { SourcingOrderItem } from '../types/order';
 
 interface PendingItemsProps {
   items: SourcingOrderItem[];
-  /** Позиции, по которым сервер ждёт решения покупателя. */
-  waitingIds: number[];
   /** Стадия заявки задаёт слова: подбор ещё не начался, идёт или остановлен. */
   stage: OrderStageKey | null;
 }
@@ -15,7 +13,7 @@ interface PendingItemsProps {
  * Одна и та же позиция `sourcing` звучит по-разному: в полученной заявке
  * подбор ещё не начался, в отменённой — уже не продолжится.
  */
-export function PendingItems({ items, waitingIds, stage }: PendingItemsProps) {
+export function PendingItems({ items, stage }: PendingItemsProps) {
   if (items.length === 0) {
     return null;
   }
@@ -55,34 +53,25 @@ export function PendingItems({ items, waitingIds, stage }: PendingItemsProps) {
       </div>
 
       <ul className="mt-3 space-y-3">
-        {items.map((item) => {
-          const waiting = !stopped && waitingIds.includes(item.id);
-
-          return (
-            <li key={item.id} className="text-sm">
-              <p className="flex flex-wrap items-baseline gap-2 font-medium text-ink">
-                {item.clientName}
-                {waiting ? (
-                  <span className="rounded-full bg-warn-soft px-2 py-0.5 text-sm font-medium text-warn">
-                    Ждёт вашего решения
-                  </span>
-                ) : null}
-              </p>
-              <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-ink-soft">
-                <span>
-                  {item.quantity} {item.unit}
-                </span>
-                <span>
-                  Цена: <span className="font-medium text-ink">—</span>
-                </span>
-                <span>
-                  Сумма: <span className="font-medium text-ink">—</span>
-                </span>
-                <span>Срок: {eta}</span>
-              </div>
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <li key={item.id} className="text-sm">
+            <p className="flex flex-wrap items-baseline gap-2 font-medium text-ink">
+              {item.clientName}
+            </p>
+            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-ink-soft">
+              <span>
+                {item.quantity} {item.unit}
+              </span>
+              <span>
+                Цена: <span className="font-medium text-ink">—</span>
+              </span>
+              <span>
+                Сумма: <span className="font-medium text-ink">—</span>
+              </span>
+              <span>Срок: {eta}</span>
+            </div>
+          </li>
+        ))}
       </ul>
 
       <p className="mt-3 text-sm text-muted">{footer}</p>

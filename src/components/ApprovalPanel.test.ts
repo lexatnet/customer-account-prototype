@@ -50,6 +50,7 @@ describe('панель согласования замен', () => {
     const html = renderToStaticMarkup(
       createElement(ApprovalPanel, {
         items: [substitution(10, 'Тройник', 'DEMO-010')],
+        waitingIds: [10],
         onDecide: () => {},
       }),
     );
@@ -66,6 +67,7 @@ describe('панель согласования замен', () => {
           substitution(9, 'Клапан обратный', 'DEMO-009R'),
           substitution(10, 'Тройник', 'DEMO-010'),
         ],
+        waitingIds: [9, 10],
         onDecide: () => {},
       }),
     );
@@ -81,6 +83,22 @@ describe('панель согласования замен', () => {
     expect(html).toContain('data-item-id="10"');
   });
 
+  it('метка «Ждёт вашего решения» — только у позиции из waitingIds', () => {
+    const html = renderToStaticMarkup(
+      createElement(ApprovalPanel, {
+        items: [
+          substitution(9, 'Клапан обратный', 'DEMO-009R'),
+          substitution(10, 'Тройник', 'DEMO-010'),
+        ],
+        waitingIds: [10],
+        onDecide: () => {},
+      }),
+    );
+
+    expect(html.match(/Ждёт вашего решения/g)).toHaveLength(1);
+    expect(html).toMatch(/Тройник[\s\S]{0,200}Ждёт вашего решения/);
+  });
+
   it('каждая кнопка отдаёт решение по своей позиции', () => {
     const onDecide = vi.fn<DecideHandler>();
     const element = ApprovalPanel({
@@ -88,6 +106,7 @@ describe('панель согласования замен', () => {
         substitution(9, 'Клапан обратный', 'DEMO-009R'),
         substitution(10, 'Тройник', 'DEMO-010'),
       ],
+      waitingIds: [9, 10],
       onDecide,
     });
     const handlers: Array<() => void> = [];

@@ -1,4 +1,6 @@
 import { ApiError, formatIssues, orderResponseSchema, type OrderResponse } from './contract';
+import { toOrder } from './mapper';
+import { collectOrderProblems } from '../domain/validate';
 import type { Transport } from './transport';
 
 /**
@@ -21,6 +23,18 @@ export function createOrderApi(transport: Transport): OrderApi {
           code: 'invalid_response',
           message: 'Ответ сервера не соответствует контракту',
           issues: formatIssues(result.error),
+        });
+      }
+
+      // Схема проверяет форму, а связность (сумма строк = итог, номера уникальны) —
+      // здесь, на границе: до компонентов расхождение не должно доходить молча.
+      const problems = collectOrderProblems(toOrder(result.data));
+
+      if (problems.length > 0) {
+        throw new ApiError({
+          code: 'invalid_response',
+          message: 'Ответ сервера внутренне противоречив',
+          issues: problems,
         });
       }
 

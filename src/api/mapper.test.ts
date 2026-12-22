@@ -38,7 +38,12 @@ function payload(overrides: (data: Record<string, unknown>) => void = () => {}):
         reason: { code: 'not_sourced' },
       },
     ],
-    invoice: { number: 'DEMO-853933', downloadUrl: '/invoice/invoice-demo.pdf', training: true },
+    invoice: {
+      number: 'DEMO-853933',
+      downloadUrl: '/invoice/invoice-demo.pdf',
+      training: true,
+      total: { amount: 200_000, currency: 'RUB' },
+    },
     customer: {
       name: 'ООО «Учебный покупатель»',
       inn: '0000000000',
@@ -77,6 +82,22 @@ describe('маппер провод → домен', () => {
 
     expect(order.declaredTotals.matchedAmountKopecks).toBe(200_000);
     expect(order.items[0]).toMatchObject({ unitPriceKopecks: 100_000, lineTotalKopecks: 200_000 });
+  });
+
+  it('сумма счёта — из документа, а не пересчёт строк', () => {
+    const order = map(
+      payload((data) => {
+        // Снимок счёта мог быть выпущен на другую сумму: UI обязан показать документ.
+        data.invoice = {
+          number: 'DEMO-853933',
+          downloadUrl: '/invoice/invoice-demo.pdf',
+          training: true,
+          total: { amount: 199_900, currency: 'RUB' },
+        };
+      }),
+    );
+
+    expect(order.invoice?.totalKopecks).toBe(199_900);
   });
 
   it('сохраняет размеченное объединение позиций', () => {

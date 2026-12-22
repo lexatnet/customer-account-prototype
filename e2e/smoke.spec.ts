@@ -52,4 +52,30 @@ test.describe('страница заявки', () => {
     await expect(pending).toContainText('не входит в счёт и в итог');
     await expect(pending).not.toContainText('0,00');
   });
+
+  test('на согласовании позиция из itemIds помечена «Ждёт вашего решения»', async ({ page }) => {
+    await page.goto('./?state=awaiting_approval');
+
+    const badge = page.getByTestId('waiting-badge');
+
+    await expect(badge).toHaveCount(1);
+    await expect(page.getByTestId('substitution-item')).toContainText('Ждёт вашего решения');
+  });
+
+  test('?api=slow показывает скелет, потом данные', async ({ page }) => {
+    await page.goto('./?api=slow');
+
+    await expect(page.getByTestId('order-skeleton')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заявка №853933');
+  });
+
+  test('?api=fail показывает экран ошибки с повтором', async ({ page }) => {
+    await page.goto('./?api=fail');
+
+    const error = page.getByTestId('order-error');
+
+    await expect(error).toBeVisible();
+    await expect(error).toContainText('Нет связи с сервером');
+    await expect(page.getByTestId('order-retry')).toBeVisible();
+  });
 });

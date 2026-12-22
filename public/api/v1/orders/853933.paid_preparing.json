@@ -277,7 +277,11 @@
     "invoice": {
       "number": "DEMO-853933",
       "downloadUrl": "/invoice/invoice-demo.pdf",
-      "training": true
+      "training": true,
+      "total": {
+        "amount": 13178600,
+        "currency": "RUB"
+      }
     },
     "customer": {
       "name": "ООО Учебный покупатель",

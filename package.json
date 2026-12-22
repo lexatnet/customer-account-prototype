@@ -19,7 +19,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run check:docs && pnpm run test",
+    "check:docs": "node scripts/check-doc-numbers.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test"

@@ -51,15 +51,6 @@ export interface StatusFacts {
   substitutionCount: number;
 }
 
-/** Набор для статичных внецепочечных панелей: цифрами их текст не пользуется. */
-const NO_FACTS: StatusFacts = {
-  matchedCount: 0,
-  totalCount: 0,
-  sourcingCount: 0,
-  excludedCount: 0,
-  substitutionCount: 0,
-};
-
 /** «10 позиций» после «из»: родительный падеж, иначе «из 1 позиция». */
 function positionsAfterIz(count: number): string {
   return pluralRu(count, 'позиции', 'позиций', 'позиций');
@@ -205,6 +196,7 @@ const STATE_TEXTS: Record<OrderStageKey, StateText> = {
 interface OffChainStage {
   key: OffChainStageKey;
   title: string;
+  description: string;
   nextHint: string;
 }
 
@@ -212,11 +204,13 @@ const OFF_CHAIN_STAGES: readonly OffChainStage[] = [
   {
     key: 'awaiting_approval',
     title: STATE_TEXTS.awaiting_approval.title,
+    description: 'Точного совпадения нет — предлагаем аналог, нужно ваше решение.',
     nextHint: STATE_TEXTS.awaiting_approval.nextHint,
   },
   {
     key: 'cancelled',
     title: STATE_TEXTS.cancelled.title,
+    description: STATE_TEXTS.cancelled.description as string,
     nextHint: STATE_TEXTS.cancelled.nextHint,
   },
 ];
@@ -231,9 +225,6 @@ export const ORDER_STAGE_KEYS: readonly OrderStageKey[] = [
   'shipped',
   'cancelled',
 ];
-
-/** Состояние, которое видит покупатель по умолчанию: счёт готов и ждёт оплаты. */
-export const DEFAULT_STAGE: OrderStageKey = 'proposal_ready';
 
 /** На какой шаг цепочки встаёт состояние; у отменённой заявки шага нет. */
 const CHAIN_OF: Record<OrderStageKey, ProcessingStageKey | null> = {
@@ -291,7 +282,7 @@ export function getOffChainStage(key: OrderStageKey): OffChainDescriptor | null 
   return {
     key: stage.key,
     title: stage.title,
-    description: getStateDescription(stage.key, NO_FACTS),
+    description: stage.description,
     nextHint: stage.nextHint,
   };
 }

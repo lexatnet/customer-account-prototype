@@ -1,4 +1,3 @@
-import type { ApiError } from './contract';
 import type { OrderResponse, OrderItemResponse } from './contract';
 import type { Invoice, Order, OrderItem } from '../types/order';
 
@@ -43,6 +42,7 @@ function toInvoice(invoice: NonNullable<OrderResponse['data']['invoice']>): Invo
     number: invoice.number,
     downloadUrl: invoice.downloadUrl,
     training: invoice.training,
+    totalKopecks: invoice.total.amount,
   };
 }
 
@@ -82,10 +82,7 @@ function toItem(item: OrderItemResponse): OrderItem {
         status: 'excluded',
         reasonCode: item.reason?.code ?? 'unknown',
       };
-    default:
+    case 'sourcing':
       return { ...base, status: 'sourcing' };
   }
 }
-
-/** Тип ошибки маппера — только для документации вызовов, логика в контракте. */
-export type MapperError = ApiError;

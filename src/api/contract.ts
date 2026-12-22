@@ -119,6 +119,8 @@ export const invoiceSchema = z.object({
   number: z.string().min(1),
   downloadUrl: z.string().min(1),
   training: z.boolean(),
+  /** Сумма документа: счёт — снимок, и его итог не обязан совпадать с текущими строками. */
+  total: moneySchema,
 });
 
 export const customerSchema = z.object({
