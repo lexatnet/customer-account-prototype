@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import type { ApiError } from '../api/contract';
 
 interface OrderErrorProps {
@@ -35,10 +37,12 @@ const ERROR_TEXT: Record<string, { title: string; hint: string }> = {
 };
 
 export function OrderError({ error, onRetry }: OrderErrorProps) {
-  if (error.issues && error.issues.length > 0) {
-    // Диагностика не по контракту — для поддержки в консоли, покупателю не показываем.
-    console.error(`Ответ сервера не по контракту (${error.code}):`, error.issues);
-  }
+  useEffect(() => {
+    if (error.issues && error.issues.length > 0) {
+      // Диагностика не по контракту — для поддержки в консоли, покупателю не показываем.
+      console.error(`Ответ сервера не по контракту (${error.code}):`, error.issues);
+    }
+  }, [error]);
 
   const text = ERROR_TEXT[error.code] ?? {
     title: 'Не удалось загрузить заявку',
@@ -63,7 +67,7 @@ export function OrderError({ error, onRetry }: OrderErrorProps) {
         >
           Повторить
         </button>
-        <span className="text-xs text-muted">код: {error.code}</span>
+        <span className="text-sm text-muted">код: {error.code}</span>
       </div>
     </section>
   );

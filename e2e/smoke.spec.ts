@@ -78,4 +78,13 @@ test.describe('страница заявки', () => {
     await expect(error).toContainText('Нет связи с сервером');
     await expect(page.getByTestId('order-retry')).toBeVisible();
   });
+
+  test('«Повторить» после обрыва связи загружает заявку', async ({ page }) => {
+    await page.goto('./?api=flaky');
+
+    await expect(page.getByTestId('order-error')).toBeVisible();
+    await page.getByTestId('order-retry').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заявка №853933');
+    await expect(page.getByTestId('order-error')).toHaveCount(0);
+  });
 });

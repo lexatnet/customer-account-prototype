@@ -115,21 +115,50 @@ check(
   `мок-состояний ${orderFiles.length}, а README говорит о двенадцати`,
 );
 
-// 4. Размер JS-бандла — если сборка уже есть (`pnpm build` перед проверкой).
-if (existsSync(join(ROOT, 'dist/assets'))) {
-  const bundle = readdirSync(join(ROOT, 'dist/assets')).find((name) => /^index-.*\.js$/.test(name));
+// 4. Размер JS-бандла — сверяется только по свежей сборке: старый dist после
+//    правок исходников показывал бы размер прошлой версии и краснел на пустом месте.
+const distAsset = join(ROOT, 'dist/assets');
+const newestSource = Math.max(
+  // public/ сюда не входит: моки перезаписываются каждым prebuild и меняют
+  // mtime, даже когда содержимое то же; их суммы сверяются выше.
+  ...['src', 'package.json', 'vite.config.ts', 'index.html'].map((entry) => {
+    const path = join(ROOT, entry);
 
-  if (bundle !== undefined) {
-    const size = statSync(join(ROOT, 'dist/assets', bundle)).size;
+    if (!existsSync(path)) {
+      return 0;
+    }
 
-    check(
-      `README: JS-бандл ${spaced(size)} Б`,
-      README.includes(spaced(size)),
-      `JS-бандл ${bundle} весит ${spaced(size)} Б, а в README другое число`,
-    );
-  }
+    const stats = statSync(path);
+
+    if (!stats.isDirectory()) {
+      return stats.mtimeMs;
+    }
+
+    const walk = (dir) =>
+      Math.max(
+        ...readdirSync(dir, { withFileTypes: true }).map((item) =>
+          item.isDirectory() ? walk(join(dir, item.name)) : statSync(join(dir, item.name)).mtimeMs,
+        ),
+      );
+
+    return walk(path);
+  }),
+);
+
+const bundle = existsSync(distAsset)
+  ? readdirSync(distAsset).find((name) => /^index-.*\.js$/.test(name))
+  : undefined;
+
+if (bundle !== undefined && statSync(join(distAsset, bundle)).mtimeMs >= newestSource) {
+  const size = statSync(join(distAsset, bundle)).size;
+
+  check(
+    `README: JS-бандл ${spaced(size)} Б`,
+    README.includes(spaced(size)),
+    `JS-бандл ${bundle} весит ${spaced(size)} Б, а в README другое число (пересоберите pnpm build)`,
+  );
 } else {
-  ok.push('dist/ не собран — размер JS-бандла не проверялся');
+  ok.push('свежей сборки нет — размер JS-бандла не проверялся (pnpm build + pnpm check:docs)');
 }
 
 for (const line of ok) {

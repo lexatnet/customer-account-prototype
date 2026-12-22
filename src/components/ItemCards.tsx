@@ -1,6 +1,7 @@
 import { formatEta } from '../lib/eta';
 import { formatRubExact } from '../lib/money';
 import type { MatchedOrderItem } from '../types/order';
+import { ItemName } from './ItemName';
 
 interface ItemCardsProps {
   items: MatchedOrderItem[];
@@ -18,14 +19,7 @@ export function ItemCards({ items }: ItemCardsProps) {
           <div className="flex gap-2">
             <span className="w-4 shrink-0 text-sm text-muted tabular-nums">{item.id}</span>
             <div className="min-w-0">
-              <p className="text-sm leading-snug font-medium text-ink">{item.clientName}</p>
-              <p className="mt-1 flex gap-1.5 text-sm leading-snug text-ink-soft">
-                <span className="text-muted" aria-hidden="true">
-                  →
-                </span>
-                <span>{item.supplierName}</span>
-              </p>
-              <p className="mt-1 text-sm text-muted">арт. {item.supplierSku}</p>
+              <ItemName item={item} />
             </div>
           </div>
 

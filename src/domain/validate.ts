@@ -1,10 +1,10 @@
 import type { Order, OrderItem } from '../types/order';
 
 /**
- * Проверка связности заявки. Сервер отдаёт итоги и состав отдельно, и
- * расхождение между ними — дефект данных, который лучше увидеть в консоли,
- * чем в жалобе покупателя. Страницу из-за этого не ломаем: функции возвращают
- * список проблем, решение — за вызывающим кодом.
+ * Проверка связности заявки. Сервер отдаёт итоги, состав и счёт отдельно, и
+ * расхождение между ними — дефект данных. Функция возвращает список проблем,
+ * а решение за вызывающим: граница API (`orderApi`) отклоняет такой ответ как
+ * `invalid_response`, тесты и генератор моков бросают через `assertOrderIntegrity`.
  */
 export function collectOrderProblems(order: Order): string[] {
   const problems: string[] = [];
@@ -36,6 +36,15 @@ export function collectOrderProblems(order: Order): string[] {
   if (order.items.length !== order.declaredTotals.totalCount) {
     problems.push(
       `в ответе ${order.items.length} позиций, а сервер заявил ${order.declaredTotals.totalCount}`,
+    );
+  }
+
+  if (
+    order.invoice !== null &&
+    order.invoice.totalKopecks !== order.declaredTotals.matchedAmountKopecks
+  ) {
+    problems.push(
+      `сумма счёта ${order.invoice.totalKopecks} не сходится с итогом ${order.declaredTotals.matchedAmountKopecks}`,
     );
   }
 

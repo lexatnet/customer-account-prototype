@@ -146,7 +146,7 @@ function OrderView({ order, demoState, onChangeDemoState }: OrderViewProps) {
           ) : (
             <>
               {getStageIndex(stage) === null ? null : (
-                <p className="text-sm text-ink-soft">
+                <p className="text-sm text-ink-soft" aria-live="polite">
                   <span className="font-semibold text-ink">{getStateTitle(stage)}</span>
                   {' — '}
                   <span data-testid="state-description">{getStateDescription(stage, totals)}</span>

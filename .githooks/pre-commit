@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+# Гейт перед коммитом: быстрые проверки без сборки и e2e.
+# Включить один раз в клоне: git config core.hooksPath .githooks
+set -eu
+
+pnpm check

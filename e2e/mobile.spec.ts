@@ -59,6 +59,24 @@ test.describe('телефон', () => {
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   });
 
+  test('на экране ошибки тоже нет мелкого текста', async ({ page }) => {
+    await page.goto('./?api=fail');
+
+    const error = page.getByTestId('order-error');
+
+    await expect(error).toBeVisible();
+
+    const minFontSize = await error.evaluate((root) =>
+      Math.min(
+        ...[...root.querySelectorAll<HTMLElement>('*')]
+          .filter((element) => element.innerText.trim().length > 0)
+          .map((element) => Number.parseFloat(getComputedStyle(element).fontSize)),
+      ),
+    );
+
+    expect(minFontSize).toBeGreaterThanOrEqual(14);
+  });
+
   test('таблицы на телефоне нет, позиции — карточками', async ({ page }) => {
     await page.goto('./');
 

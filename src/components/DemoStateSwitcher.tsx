@@ -87,16 +87,14 @@ export function DemoStateSwitcher({ stage, onChange, variant = 'inline' }: DemoS
   }
 
   return (
-    <section className="rounded-card border border-dashed border-line-strong bg-surface p-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div>
-          <label htmlFor="demo-state" className="block text-sm font-semibold text-ink">
-            Демо: состояние заявки
-          </label>
-          <p className="mt-1 text-sm text-muted">
-            Для проверки: меняется демо-состояние и файл ответа; данные учебные.
-          </p>
-        </div>
+    <section className="rounded-card border border-dashed border-line-strong bg-surface p-3 sm:p-4">
+      <div className="flex items-center gap-3">
+        <label
+          htmlFor="demo-state"
+          className="shrink-0 text-sm font-semibold whitespace-nowrap text-ink"
+        >
+          Демо
+        </label>
         <StateSelect
           id="demo-state"
           testId="demo-switcher-inline"
@@ -105,10 +103,13 @@ export function DemoStateSwitcher({ stage, onChange, variant = 'inline' }: DemoS
           className="w-full sm:w-64"
         />
       </div>
+      <p className="mt-1 hidden text-sm text-muted sm:block">
+        Для проверки: меняется демо-состояние и файл ответа; данные учебные.
+      </p>
       <a
         href="?state=sourcing"
         data-testid="demo-snapshot-link-inline"
-        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent-ink underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
+        className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-accent-ink underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
       >
         Снимок из задания — состояние подбора
       </a>

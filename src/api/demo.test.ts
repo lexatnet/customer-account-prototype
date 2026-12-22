@@ -19,6 +19,7 @@ describe('демо-слой', () => {
   it('незнакомый режим сети не ломает демо', () => {
     expect(parseDemoNetworkMode('slow')).toBe('slow');
     expect(parseDemoNetworkMode('fail')).toBe('fail');
+    expect(parseDemoNetworkMode('flaky')).toBe('flaky');
     expect(parseDemoNetworkMode('nonsense')).toBe('normal');
     expect(parseDemoNetworkMode(null)).toBe('normal');
   });
@@ -27,6 +28,13 @@ describe('демо-слой', () => {
     const failing = withDemoNetwork('fail', async () => new Response('{}'));
 
     await expect(failing('http://localhost/api')).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it('режим flaky падает только на первом запросе', async () => {
+    const flaky = withDemoNetwork('flaky', async () => new Response('{}'));
+
+    await expect(flaky('http://localhost/api')).rejects.toBeInstanceOf(TypeError);
+    await expect(flaky('http://localhost/api')).resolves.toMatchObject({ status: 200 });
   });
 
   it('режим slow отвечает с задержкой', async () => {

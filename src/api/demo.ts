@@ -95,12 +95,13 @@ export function demoOrderPath(number: string, state: DemoStateKey): string {
 /**
  * Демо-режимы сети: на статике трудно показать загрузку и ошибку, а без них
  * не видно, что страница умеет себя вести. `?api=slow` — ответ через 1,2 с,
- * `?api=fail` — запрос падает как при обрыве связи.
+ * `?api=fail` — запрос падает как при обрыве связи, `?api=flaky` — падает
+ * только первый запрос, чтобы кнопка «Повторить» действительно что-то чинила.
  */
-export type DemoNetworkMode = 'normal' | 'slow' | 'fail';
+export type DemoNetworkMode = 'normal' | 'slow' | 'fail' | 'flaky';
 
 export function parseDemoNetworkMode(value: string | null | undefined): DemoNetworkMode {
-  return value === 'slow' || value === 'fail' ? value : 'normal';
+  return value === 'slow' || value === 'fail' || value === 'flaky' ? value : 'normal';
 }
 
 function abortableSleep(ms: number, signal: AbortSignal | null | undefined): Promise<void> {
@@ -128,12 +129,17 @@ export function withDemoNetwork(
     return baseFetch;
   }
 
+  let failedOnce = false;
+
   return async (input, init) => {
-    if (mode === 'fail') {
+    if (mode === 'fail' || (mode === 'flaky' && !failedOnce)) {
+      failedOnce = true;
       throw new TypeError('Failed to fetch');
     }
 
-    await abortableSleep(delayMs, init?.signal);
+    if (mode === 'slow') {
+      await abortableSleep(delayMs, init?.signal);
+    }
 
     return baseFetch(input, init);
   };

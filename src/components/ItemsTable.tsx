@@ -1,6 +1,7 @@
 import { formatEta } from '../lib/eta';
 import { formatRubExact } from '../lib/money';
 import type { MatchedOrderItem } from '../types/order';
+import { ItemName } from './ItemName';
 
 interface ItemsTableProps {
   items: MatchedOrderItem[];
@@ -17,7 +18,7 @@ export function ItemsTable({ items }: ItemsTableProps) {
       <table className="w-full min-w-[44rem] border-collapse text-sm">
         <caption className="sr-only">Подобранные позиции заявки</caption>
         <thead>
-          <tr className="border-b border-line text-xs tracking-wide text-muted uppercase">
+          <tr className="border-b border-line text-sm tracking-wide text-muted uppercase">
             <th scope="col" className="py-2 pr-2 text-left font-medium">
               №
             </th>
@@ -43,14 +44,7 @@ export function ItemsTable({ items }: ItemsTableProps) {
             <tr key={item.id} className="border-b border-line/70 align-top">
               <td className="py-3 pr-2 text-muted tabular-nums">{item.id}</td>
               <td className="max-w-[30rem] px-2 py-3">
-                <p className="font-medium leading-snug text-ink">{item.clientName}</p>
-                <p className="mt-1 flex gap-1.5 leading-snug text-ink-soft">
-                  <span className="text-muted" aria-hidden="true">
-                    →
-                  </span>
-                  <span>{item.supplierName}</span>
-                </p>
-                <p className="mt-1 text-xs text-muted">арт. {item.supplierSku}</p>
+                <ItemName item={item} />
               </td>
               <td className="px-2 py-3 text-right whitespace-nowrap text-ink-soft">
                 {item.quantity} {item.unit}
@@ -61,7 +55,7 @@ export function ItemsTable({ items }: ItemsTableProps) {
               <td className="px-2 py-3 text-right font-medium whitespace-nowrap text-ink">
                 {formatRubExact(item.lineTotalKopecks)}
               </td>
-              <td className="py-3 pl-2 text-xs leading-snug text-muted">{formatEta(item.eta)}</td>
+              <td className="py-3 pl-2 text-sm leading-snug text-muted">{formatEta(item.eta)}</td>
             </tr>
           ))}
         </tbody>

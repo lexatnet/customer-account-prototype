@@ -37,7 +37,7 @@ function makeOrder(): Order {
       number: 'DEMO-853933',
       downloadUrl: '/invoice/invoice-demo.pdf',
       training: true,
-      totalKopecks: 13_178_600,
+      totalKopecks: 200_000,
     },
     notice: 'Вымышленные учебные реквизиты.',
   };
@@ -84,6 +84,16 @@ describe('связность заявки', () => {
     firstMatched(order).lineTotalKopecks = 1;
 
     expect(collectOrderProblems(order).join('\n')).toMatch(/сумма строки не равна/);
+  });
+
+  it('ловит сумму счёта, не совпадающую с итогом', () => {
+    const order = makeOrder();
+
+    if (order.invoice !== null) {
+      order.invoice.totalKopecks = 199_900;
+    }
+
+    expect(collectOrderProblems(order).join('\n')).toMatch(/сумма счёта 199900/);
   });
 
   it('ловит повторяющиеся номера позиций', () => {
