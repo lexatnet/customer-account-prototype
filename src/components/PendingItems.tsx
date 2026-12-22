@@ -20,7 +20,7 @@ export function PendingItems({ items }: PendingItemsProps) {
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink">В подборе — {items.length}</h3>
-        <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-muted">
+        <span className="rounded-full bg-surface px-2.5 py-1 text-sm font-medium text-muted">
           Подбираем товар
         </span>
       </div>
@@ -45,7 +45,7 @@ export function PendingItems({ items }: PendingItemsProps) {
         ))}
       </ul>
 
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-3 text-sm text-muted">
         Позиция не входит в счёт и в итог: цену и срок отгрузки сообщим, когда подберём товар.
       </p>
     </section>

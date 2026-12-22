@@ -12,7 +12,7 @@ interface TotalsPanelProps {
 export function TotalsPanel({ totals }: TotalsPanelProps) {
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-      <div className="max-w-md space-y-1 text-xs leading-relaxed text-muted">
+      <div className="max-w-md space-y-1 text-sm leading-relaxed text-muted">
         {totals.hasPending ? (
           <p>
             Итог может измениться: по {totals.pendingCount} позиции из {totals.totalCount} цена ещё
@@ -25,7 +25,7 @@ export function TotalsPanel({ totals }: TotalsPanelProps) {
       </div>
 
       <div className="sm:text-right">
-        <p className="text-xs font-medium tracking-wide text-muted uppercase">
+        <p className="text-sm font-medium tracking-wide text-muted uppercase">
           Итого по {totals.matchedCount} из {totals.totalCount} позиций
         </p>
         <p

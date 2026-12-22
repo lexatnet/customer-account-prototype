@@ -34,49 +34,60 @@ function CheckIcon() {
 
 export function StatusStepper({ stage }: StatusStepperProps) {
   const currentIndex = getStageIndex(stage);
+  const caption =
+    currentIndex === null
+      ? 'Состояние вне этапов обработки'
+      : `Этап ${currentIndex + 1} из ${ORDER_STAGES.length}`;
 
   return (
-    <ol className="space-y-2.5 md:flex md:gap-0 md:space-y-0" aria-label="Этапы обработки заявки">
-      {ORDER_STAGES.map((item, index) => {
-        const state: StepState =
-          currentIndex === null
-            ? 'future'
-            : index < currentIndex
-              ? 'done'
-              : index === currentIndex
-                ? 'current'
-                : 'future';
-        const isLast = index === ORDER_STAGES.length - 1;
+    <>
+      <p className="mb-2 text-sm text-muted md:hidden">{caption}</p>
+      <ol className="space-y-2 md:flex md:gap-0 md:space-y-0" aria-label="Этапы обработки заявки">
+        {ORDER_STAGES.map((item, index) => {
+          const state: StepState =
+            currentIndex === null
+              ? 'future'
+              : index < currentIndex
+                ? 'done'
+                : index === currentIndex
+                  ? 'current'
+                  : 'future';
+          const isLast = index === ORDER_STAGES.length - 1;
 
-        return (
-          <li
-            key={item.key}
-            className="flex items-center gap-2.5 md:flex-1 md:flex-col md:items-stretch"
-            aria-current={state === 'current' ? 'step' : undefined}
-          >
-            <div className="flex items-center md:mb-2">
-              <span
-                className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${CIRCLE_CLASS[state]}`}
-                aria-hidden="true"
-              >
-                {state === 'done' ? <CheckIcon /> : index + 1}
-              </span>
-              {!isLast && (
+          return (
+            <li
+              key={item.key}
+              className="flex items-center gap-2.5 md:flex-1 md:flex-col md:items-stretch"
+              aria-current={state === 'current' ? 'step' : undefined}
+            >
+              <div className="flex items-center md:mb-2">
                 <span
-                  className={`hidden h-px flex-1 md:block ${state === 'done' ? 'bg-ok/40' : 'bg-line'}`}
+                  className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${CIRCLE_CLASS[state]}`}
                   aria-hidden="true"
-                />
-              )}
-            </div>
-            <p className={`text-sm leading-snug md:pr-3 ${LABEL_CLASS[state]}`}>
-              {item.label}
-              <span className="sr-only">
-                {state === 'done' ? ' — пройден' : state === 'current' ? ' — сейчас' : ' — впереди'}
-              </span>
-            </p>
-          </li>
-        );
-      })}
-    </ol>
+                >
+                  {state === 'done' ? <CheckIcon /> : index + 1}
+                </span>
+                {!isLast && (
+                  <span
+                    className={`hidden h-px flex-1 md:block ${state === 'done' ? 'bg-ok/40' : 'bg-line'}`}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+              <p className={`text-sm leading-snug md:pr-3 ${LABEL_CLASS[state]}`}>
+                {item.label}
+                <span className="sr-only">
+                  {state === 'done'
+                    ? ' — пройден'
+                    : state === 'current'
+                      ? ' — сейчас'
+                      : ' — впереди'}
+                </span>
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }

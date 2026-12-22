@@ -10,7 +10,7 @@ export function PayerCard({ payer }: PayerCardProps) {
       className="rounded-card border border-line bg-surface p-4 sm:p-5"
       aria-labelledby="payer-title"
     >
-      <h2 id="payer-title" className="text-xs font-semibold tracking-wide text-muted uppercase">
+      <h2 id="payer-title" className="text-sm font-semibold tracking-wide text-muted uppercase">
         Плательщик
       </h2>
       <p className="mt-2 text-base font-semibold text-ink">{payer.name}</p>
@@ -32,7 +32,7 @@ export function PayerCard({ payer }: PayerCardProps) {
           <dt className="text-muted">E-mail</dt>
           <dd className="text-ink-soft">
             <a
-              className="underline decoration-line-strong underline-offset-2"
+              className="-my-3 inline-block py-3 underline decoration-line-strong underline-offset-2"
               href={`mailto:${payer.email}`}
             >
               {payer.email}
@@ -41,7 +41,7 @@ export function PayerCard({ payer }: PayerCardProps) {
         </div>
       </dl>
 
-      <p className="mt-3 border-t border-line pt-2 text-xs text-muted">{payer.note}</p>
+      <p className="mt-3 border-t border-line pt-2 text-sm text-muted">{payer.note}</p>
     </section>
   );
 }

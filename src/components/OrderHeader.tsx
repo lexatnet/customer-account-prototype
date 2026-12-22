@@ -11,7 +11,7 @@ export function OrderHeader({ order, totals }: OrderHeaderProps) {
   return (
     <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <p className="text-xs font-semibold tracking-wide text-muted uppercase">Заявка на товары</p>
+        <p className="text-sm font-semibold tracking-wide text-muted uppercase">Заявка на товары</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           Заявка №{order.number}
         </h1>
@@ -23,7 +23,7 @@ export function OrderHeader({ order, totals }: OrderHeaderProps) {
 
       <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
         <PaymentBadge paymentStatus={order.paymentStatus} />
-        <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-muted">
+        <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-sm font-medium text-muted">
           Учебные данные
         </span>
       </div>
