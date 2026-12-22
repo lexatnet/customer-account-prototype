@@ -4,8 +4,8 @@
 что подобрано, сколько это стоит, что делать дальше и где скачать счёт.
 Все реквизиты и документы учебные, счёт не предназначен для оплаты.
 
-- Демо: ссылка добавляется при публикации (см. раздел «Публикация»).
-- Исходный код: этот репозиторий, ветка `master`.
+- Демо: https://lexatnet.github.io/customer-account-prototype/
+- Исходный код: https://github.com/lexatnet/customer-account-prototype (ветка `master`)
 
 ## Сценарий покупателя
 
@@ -171,7 +171,7 @@ pnpm preview      # просмотр собранной версии
 те же тесты против опубликованного демо, задайте адрес:
 
 ```bash
-PLAYWRIGHT_BASE_URL=https://example.github.io/customer-account/ pnpm e2e
+PLAYWRIGHT_BASE_URL=https://lexatnet.github.io/customer-account-prototype/ pnpm e2e
 ```
 
 ## Публикация
@@ -181,16 +181,24 @@ PLAYWRIGHT_BASE_URL=https://example.github.io/customer-account/ pnpm e2e
 
 Воспроизводимые шаги:
 
-1. Создать публичный репозиторий на GitHub и добавить его как `origin`:
-   `git remote add origin git@github.com:<аккаунт>/<репозиторий>.git`,
-   затем `git push -u origin master`.
+1. Публичный репозиторий `lexatnet/customer-account-prototype`, remote по SSH:
+   `git remote add github git@github.com:lexatnet/customer-account-prototype.git`.
 2. В настройках репозитория: Settings → Pages → Source: **GitHub Actions**.
-3. В `vite.config.ts` указать `base` под путь проекта: `/<репозиторий>/`
-   (для страницы вида `https://<аккаунт>.github.io/<репозиторий>/`).
-4. Запушить изменения — workflow `.github/workflows/deploy.yml` соберёт проект
-   и опубликует `dist` (install → build → upload-pages-artifact → deploy-pages).
-5. Проверить результат: `curl -sI https://<аккаунт>.github.io/<репозиторий>/`
-   должен вернуть `200`, а счёт — скачиваться с того же адреса.
+3. `git push -u github master` — workflow `.github/workflows/deploy.yml`
+   собирает проект и публикует `dist`: install → build → configure-pages →
+   upload-pages-artifact → deploy-pages.
+4. Подкаталог Pages задаётся сборкой, а не кодом: workflow передаёт
+   `BASE_PATH=/${{ github.event.repository.name }}/`, `vite.config.ts` читает его
+   как `base`. Локально `base` остаётся `/`, поэтому dev и preview живут в корне.
+5. Проверка результата:
+
+```bash
+curl -sI https://lexatnet.github.io/customer-account-prototype/            # 200, text/html
+curl -sI https://lexatnet.github.io/customer-account-prototype/invoice/invoice-demo.pdf
+PLAYWRIGHT_BASE_URL=https://lexatnet.github.io/customer-account-prototype/ pnpm e2e
+```
+
+Пересборка без push: вкладка Actions → Deploy to GitHub Pages → Run workflow.
 
 ## Бэкенд: как выглядела бы серверная часть
 
